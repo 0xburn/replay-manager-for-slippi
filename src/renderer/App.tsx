@@ -1,3 +1,4 @@
+import CompanionOverlays from './CompanionOverlays';
 import { MemoryRouter as Router, Routes, Route } from 'react-router-dom';
 import {
   createRef,
@@ -10,12 +11,13 @@ import {
 } from 'react';
 import {
   Alert,
-  AppBar,
   Avatar,
   Backdrop,
+  Badge,
   Box,
   Button,
   Checkbox,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -34,7 +36,6 @@ import {
   Paper,
   Select,
   Stack,
-  Toolbar,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -43,15 +44,20 @@ import {
   ArrowUpward,
   Backup,
   Close,
+  CloudUpload,
   DeleteForever,
   DeleteForeverOutlined,
   Edit,
   Eject,
   FolderOpen,
   HourglassTop,
+  Layers,
+  LiveTv,
   NotificationsActive,
   Refresh,
   Search,
+  SportsEsports,
+  ViewList,
 } from '@mui/icons-material';
 import styled from '@emotion/styled';
 import { format } from 'date-fns';
@@ -91,6 +97,7 @@ import {
   Subdir,
   Tournament,
 } from '../common/types';
+import { LuckySnapshot } from '../common/luckyStats';
 import { DraggableChip, DroppableChip } from './DragAndDrop';
 import ReplayList, { SkewReplay } from './ReplayList';
 import CopyControls from './CopyControls';
@@ -98,6 +105,8 @@ import SetControls from './SetControls';
 import ErrorDialog from './ErrorDialog';
 import Settings from './Settings';
 import LuckyStats from './LuckyStats';
+import LuckyStatsMirroring from './LuckyStatsMirroring';
+import LuckyStatsLivePlay from './LuckyStatsLivePlay';
 import ManualReport from './ManualReport';
 import {
   calledColor,
@@ -119,6 +128,10 @@ import { WindowEvent } from './setWindowEventListener';
 import SlpDownloadModal from './SlpDownloadModal';
 import { assertInteger, assertString } from '../common/asserts';
 import OfflineModeConnection from './OfflineModeConnection';
+import CompanionSession from './CompanionSession';
+import companionLogo from '../../assets/l7-mark.png';
+
+type WorkspaceTab = 'live' | 'stream' | 'overlays' | 'uploads' | 'reporter';
 
 const ENFORCER_VERSION = '2.3.3';
 
@@ -126,6 +139,9 @@ class ExistsError extends Error {}
 
 const Bottom = styled(Paper)`
   height: 147px;
+  flex-shrink: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
 `;
 
 const BottomColumns = styled(Stack)`
@@ -135,21 +151,25 @@ const BottomColumns = styled(Stack)`
 `;
 
 const TopColumns = styled(Stack)`
-  flex-grow: 1;
-  max-height: calc(100% - 147px);
-  padding: 0 8px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
 `;
 
 const TopColumn = styled(Stack)`
   flex-shrink: 1;
-  overflow-y: scroll;
-  padding: 64px 0 8px;
-  scroll-padding-top: 64px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px;
+  background: #0f1117;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
 `;
 
 const AppBarSection = styled(Stack)`
   flex-shrink: 1;
-  padding: 8px;
+  padding: 6px 10px;
 `;
 
 const EMPTY_SET: Set = {
@@ -251,7 +271,84 @@ function Hello() {
   const [appVersion, setAppVersion] = useState('');
   const [latestAppVersion, setLatestAppVersion] = useState('');
   const [hideCopyButton, setHideCopyButton] = useState(false);
+  const [luckyStatsConnected, setLuckyStatsConnected] = useState(false);
   const [luckyStatsEnabled, setLuckyStatsEnabled] = useState(false);
+  const [luckySnapshot, setLuckySnapshot] = useState<LuckySnapshot>();
+  const [livePlayState, setLivePlayState] = useState<any>();
+  const [mirrorSnapshot, setMirrorSnapshot] = useState<any>();
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(() => {
+    try {
+      const saved = localStorage.getItem('lucky-live-workspace');
+      if (
+        saved === 'live' ||
+        saved === 'stream' ||
+        saved === 'overlays' ||
+        saved === 'uploads' ||
+        saved === 'reporter'
+      )
+        return saved;
+    } catch {
+      // ignore
+    }
+    return 'live';
+  });
+  const [overlaySubTab, setOverlaySubTab] = useState<'live' | 'profiles'>(
+    'live',
+  );
+  const [overlayLiveSource, setOverlayLiveSource] = useState<
+    'personal' | 'stream'
+  >('personal');
+
+  const selectWorkspace = useCallback((next: WorkspaceTab) => {
+    setWorkspaceTab(next);
+    try {
+      localStorage.setItem('lucky-live-workspace', next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshLuckyStatus = useCallback(async () => {
+    const state = await window.electron.luckyStatus();
+    setLuckySnapshot(state);
+    setLuckyStatsConnected(state.connected);
+    setLuckyStatsEnabled(state.connected && state.enabled);
+  }, []);
+
+  const refreshLiveStatus = useCallback(async () => {
+    setLivePlayState(await window.electron.luckyLiveStatus());
+  }, []);
+
+  const refreshMirrorStatus = useCallback(async () => {
+    setMirrorSnapshot(await window.electron.luckyMirrorStatus());
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      try {
+        const [lucky, live, mirror] = await Promise.all([
+          window.electron.luckyStatus(),
+          window.electron.luckyLiveStatus(),
+          window.electron.luckyMirrorStatus(),
+        ]);
+        if (!active) return;
+        setLuckySnapshot(lucky);
+        setLuckyStatsConnected(lucky.connected);
+        setLuckyStatsEnabled(lucky.connected && lucky.enabled);
+        setLivePlayState(live);
+        setMirrorSnapshot(mirror);
+      } catch {
+        // ignore transient poll errors
+      }
+    };
+    void poll();
+    const timer = setInterval(poll, 1200);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
   const [copySettings, setCopySettings] = useState<CopySettings>({
     output: Output.FILES,
     writeContext: false,
@@ -358,6 +455,11 @@ function Hello() {
     () => guidedMode && (!tournamentSet || !copyDirSet),
     [copyDirSet, guidedMode, tournamentSet],
   );
+  useEffect(() => {
+    if (guidedMode) {
+      selectWorkspace('reporter');
+    }
+  }, [guidedMode, selectWorkspace]);
   useEffect(() => {
     const inner = async () => {
       const appVersionPromise = window.electron.getVersion();
@@ -778,7 +880,7 @@ function Hello() {
         if (e instanceof ExistsError) {
           setDirError({
             isExistsError: true,
-            message: 'Replays folder not found.',
+            message: 'Game-data folder not found.',
           });
         } else if (e instanceof Error) {
           setDirError({ isExistsError: false, message: e.message });
@@ -1033,7 +1135,8 @@ function Hello() {
         await window.electron.setSelectedSetChain('', '', '');
       }
     } catch (e: any) {
-      showErrorDialog([e.toString()]);
+      if (initial) throw e;
+      showErrorDialog([e instanceof Error ? e.message : String(e)]);
     } finally {
       setGettingTournament(false);
     }
@@ -1265,7 +1368,8 @@ function Hello() {
         await window.electron.setSelectedSetChain(0, 0, 0);
       }
     } catch (e: any) {
-      showErrorDialog([e.toString()]);
+      if (initial) throw e;
+      showErrorDialog([e instanceof Error ? e.message : String(e)]);
     } finally {
       setGettingTournament(false);
     }
@@ -1959,387 +2063,972 @@ function Hello() {
 
   const superKey = window.electron.isMac ? 'CMD' : 'CTRL';
 
-  return (
+  const companionMatchContext =
+    (mode === Mode.STARTGG || mode === Mode.PARRYGG) &&
+    selectedSet.id &&
+    selectedSet.entrant1Participants.length === 1 &&
+    selectedSet.entrant2Participants.length === 1
+      ? {
+          tournament:
+            mode === Mode.PARRYGG
+              ? `parry:${parryggTournament?.id}`
+              : `tournament/${startggTournament.slug.replace(
+                  /^tournament\//,
+                  '',
+                )}`,
+          setId: String(
+            mode === Mode.STARTGG
+              ? selectedSet.sggId || selectedSet.id
+              : selectedSet.id,
+          ),
+          setupId: 'stream',
+          priorGames: [],
+          players: [
+            {
+              id: String(
+                mode === Mode.PARRYGG
+                  ? selectedSet.entrant1Participants[0].id
+                  : selectedSet.entrant1Participants[0].startggPlayerId ||
+                      selectedSet.entrant1Id,
+              ),
+              idType:
+                mode === Mode.PARRYGG
+                  ? 'parry-user'
+                  : selectedSet.entrant1Participants[0].startggPlayerId
+                  ? 'startgg-player'
+                  : 'startgg-entrant',
+              name: selectedSet.entrant1Participants[0].displayName,
+            },
+            {
+              id: String(
+                mode === Mode.PARRYGG
+                  ? selectedSet.entrant2Participants[0].id
+                  : selectedSet.entrant2Participants[0].startggPlayerId ||
+                      selectedSet.entrant2Id,
+              ),
+              idType:
+                mode === Mode.PARRYGG
+                  ? 'parry-user'
+                  : selectedSet.entrant2Participants[0].startggPlayerId
+                  ? 'startgg-player'
+                  : 'startgg-entrant',
+              name: selectedSet.entrant2Participants[0].displayName,
+            },
+          ],
+        }
+      : null;
+  const uploadAttentionCount = useMemo(() => {
+    const jobs = luckySnapshot?.jobs || [];
+    return jobs.filter((j) =>
+      ['pending', 'uploading', 'blocked'].includes(j.status),
+    ).length;
+  }, [luckySnapshot]);
+
+  const mirrorReviewCount = useMemo(() => {
+    const files: any[] =
+      mirrorSnapshot?.session && !mirrorSnapshot.session.submitted
+        ? mirrorSnapshot.session.files || []
+        : [];
+    return files.filter((f) => f.accepted === null).length;
+  }, [mirrorSnapshot]);
+
+  const tournamentDialogs = (
     <>
+      <Dialog
+        open={slugDialogOpen}
+        onClose={() => {
+          setSlugDialogOpen(false);
+        }}
+      >
+        <StartggTournamentForm
+          gettingAdminedTournaments={gettingAdminedTournaments}
+          adminedTournaments={adminedTournaments}
+          gettingTournament={gettingTournament}
+          getAdminedTournaments={async () => {
+            setGettingAdminedTournaments(true);
+            try {
+              setAdminedTournaments(await window.electron.getTournaments());
+            } finally {
+              setGettingAdminedTournaments(false);
+            }
+          }}
+          getTournament={getStartggTournament}
+          close={() => {
+            setSlugDialogOpen(false);
+          }}
+        />
+        <DialogActions>
+          <Button onClick={() => setSlugDialogOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={parryggSlugDialogOpen}
+        onClose={() => {
+          setParryggSlugDialogOpen(false);
+        }}
+      >
+        <ParryggTournamentForm
+          gettingAdminedTournaments={gettingAdminedTournaments}
+          adminedTournaments={adminedTournaments}
+          gettingTournament={gettingTournament}
+          getAdminedTournaments={async () => {
+            setGettingAdminedTournaments(true);
+            try {
+              setAdminedTournaments(await window.electron.getTournaments());
+            } finally {
+              setGettingAdminedTournaments(false);
+            }
+          }}
+          getTournament={getParryggTournament}
+          close={() => {
+            setParryggSlugDialogOpen(false);
+          }}
+        />
+        <DialogActions>
+          <Button onClick={() => setParryggSlugDialogOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+
+  const tournamentToolbarControl = (
+    <>
+      {mode === Mode.STARTGG && (
+        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ width: '100%', minWidth: 0 }}>
+          <InputBase
+            disabled
+            size="small"
+            value={startggTournament.slug || 'Choose start.gg tournament…'}
+            sx={{ flex: 1, minWidth: 0, fontSize: 13 }}
+          />
+          <Tooltip arrow title="Refresh tournament">
+            <span>
+              <IconButton
+                size="small"
+                disabled={gettingTournament || !startggTournament.slug}
+                onClick={() => getStartggTournament(startggTournament.slug)}
+              >
+                {gettingTournament ? (
+                  <CircularProgress size={16} />
+                ) : (
+                  <Refresh fontSize="small" />
+                )}
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip arrow title="Set start.gg tournament">
+            <IconButton
+              size="small"
+              aria-label="Set start.gg tournament"
+              onClick={() => setSlugDialogOpen(true)}
+            >
+              <Edit fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      )}
+      {mode === Mode.PARRYGG && (
+        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ width: '100%', minWidth: 0 }}>
+          <InputBase
+            disabled
+            size="small"
+            value={parryggSlug || 'Choose parry.gg tournament…'}
+            sx={{ flex: 1, minWidth: 0, fontSize: 13 }}
+          />
+          <Tooltip arrow title="Refresh tournament">
+            <span>
+              <IconButton
+                size="small"
+                disabled={gettingTournament || !parryggSlug}
+                onClick={() => getParryggTournament(parryggSlug)}
+              >
+                {gettingTournament ? (
+                  <CircularProgress size={16} />
+                ) : (
+                  <Refresh fontSize="small" />
+                )}
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip arrow title="Set parry.gg tournament">
+            <IconButton
+              size="small"
+              aria-label="Set parry.gg tournament"
+              onClick={() => setParryggSlugDialogOpen(true)}
+            >
+              <Edit fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      )}
+      {mode === Mode.OFFLINE_MODE && (
+        <OfflineModeConnection
+          offlineModeStatus={offlineModeStatus}
+          offlineModeTournament={offlineModeTournament}
+        />
+      )}
+      {mode === Mode.MANUAL && (
+        <ManualBar
+          manualDialogOpen={manualDialogOpen}
+          setManualDialogOpen={setManualDialogOpen}
+          manualNames={manualNames}
+          setManualNames={setManualNamesOuter}
+        />
+      )}
+    </>
+  );
+
+  const streamBracketPanel = (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <Box
+        sx={{
+          px: 2,
+          py: 1.5,
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+        }}
+      >
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          spacing={1}
+          sx={{ mb: 1 }}
+        >
+          <Typography variant="subtitle1">Bracket sets</Typography>
+          <Stack direction="row" spacing={0.5}>
+            {[
+              { id: Mode.STARTGG, label: 'start.gg' },
+              { id: Mode.PARRYGG, label: 'parry.gg' },
+            ].map((m) => (
+              <Button
+                key={m.id}
+                size="small"
+                variant={mode === m.id ? 'contained' : 'outlined'}
+                onClick={async () => {
+                  if (mode === m.id) return;
+                  await window.electron.setMode(m.id);
+                  setMode(m.id);
+                  setSelectedSet(EMPTY_SET);
+                  setSelectedSetChain(EMPTY_SELECTED_SET_CHAIN);
+                  await window.electron.setSelectedSetChain(0, 0, 0);
+                }}
+                sx={{ minHeight: 24, px: 1, fontSize: 11 }}
+              >
+                {m.label}
+              </Button>
+            ))}
+          </Stack>
+        </Stack>
+        {(mode === Mode.STARTGG || mode === Mode.PARRYGG) && (
+          <Box
+            sx={{
+              px: 1.25,
+              py: 0.5,
+              borderRadius: '9px',
+              bgcolor: '#0a0c12',
+              border: '1px solid rgba(255,255,255,0.08)',
+            }}
+          >
+            {tournamentToolbarControl}
+          </Box>
+        )}
+      </Box>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 1.5 }}>
+        {mode !== Mode.STARTGG && mode !== Mode.PARRYGG ? (
+          <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>
+            Switch to start.gg or parry.gg above to pick a tournament set.
+          </Typography>
+        ) : !tournamentSet ? (
+          <Stack spacing={1.5} alignItems="center" sx={{ py: 4, px: 2, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              Load a tournament to pick your stream set.
+            </Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() =>
+                mode === Mode.PARRYGG
+                  ? setParryggSlugDialogOpen(true)
+                  : setSlugDialogOpen(true)
+              }
+            >
+              Choose tournament
+            </Button>
+          </Stack>
+        ) : (
+          <RightColumn
+            mode={mode}
+            guideState={guideState}
+            selectSet={selectSet}
+            setGuideState={setGuideState}
+            vlerkMode={vlerkMode}
+            selectedSetChain={selectedSetChain}
+            setSelectedSetChain={setSelectedSetChain}
+            startggTournament={startggTournament}
+            parryggTournament={parryggTournament}
+            offlineModeTournament={offlineModeTournament}
+            manualNames={manualNames}
+            selectedChipData={selectedChipData}
+            setSelectedChipData={setSelectedChipData}
+          />
+        )}
+      </Box>
+    </Box>
+  );
+
+  const navItems: {
+    id: WorkspaceTab;
+    label: string;
+    icon: JSX.Element;
+    badge?: number;
+    dot?: boolean;
+  }[] = [
+    {
+      id: 'live',
+      label: 'Live play',
+      icon: <SportsEsports sx={{ fontSize: 16 }} />,
+      dot: Boolean(livePlayState?.running),
+    },
+    {
+      id: 'stream',
+      label: 'Stream',
+      icon: <LiveTv sx={{ fontSize: 16 }} />,
+      badge: mirrorReviewCount || undefined,
+      dot: Boolean(mirrorSnapshot?.running) && !mirrorReviewCount,
+    },
+    {
+      id: 'overlays',
+      label: 'Overlays',
+      icon: <Layers sx={{ fontSize: 16 }} />,
+    },
+    {
+      id: 'uploads',
+      label: 'Uploads',
+      icon: <CloudUpload sx={{ fontSize: 16 }} />,
+      badge: uploadAttentionCount || undefined,
+    },
+    {
+      id: 'reporter',
+      label: 'Reporter',
+      icon: <ViewList sx={{ fontSize: 16 }} />,
+    },
+  ];
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        minWidth: 0,
+        bgcolor: '#08090d',
+      }}
+    >
       <SlpDownloadModal
         status={slpDownloadStatus}
         onClose={async () => {
           setSlpDownloadStatus({ status: 'idle' });
         }}
       />
-      <AppBar position="fixed" color="inherit">
-        <Toolbar disableGutters variant="dense">
-          <AppBarSection flexGrow={1} minWidth={600}>
-            <Stack alignItems="center" direction="row">
-              <Tooltip
-                arrow
-                title={
-                  allReplaysSelected
-                    ? 'Deselect all replays'
-                    : 'Select all replays'
-                }
-              >
-                <Checkbox
-                  checked={allReplaysSelected}
-                  onClick={() => {
-                    const newAllReplaysSelected = !allReplaysSelected;
-                    setAllReplaysSelected(newAllReplaysSelected);
-                    applyAllReplaysSelected(replays, newAllReplaysSelected);
-                    replays.forEach((replay) => {
-                      replay.players.forEach((player) => {
-                        player.playerOverrides = {
-                          displayName: '',
-                          entrantId: 0,
-                          participantId: 0,
-                          prefix: '',
-                          pronouns: '',
-                        };
-                      });
-                    });
-                    resetOverrides();
-                    setBatchActives(
-                      getNewBatchActives(
-                        replays.filter((replay) => replay.selected),
-                      ),
-                    );
-                    setReplays(Array.from(replays));
-                  }}
-                />
-              </Tooltip>
-              <InputBase
-                disabled
+      {tournamentDialogs}
+
+      {/* Unified Single Top Bar */}
+      <Box
+        component="header"
+        data-companion-header
+        sx={{
+          flexShrink: 0,
+          height: 58,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          px: 2.5,
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          background: '#0a0c12',
+        }}
+      >
+        {/* Brand */}
+        <Stack
+          direction="row"
+          alignItems="center"
+          spacing={1.25}
+          sx={{ flexShrink: 0 }}
+        >
+          <Box
+            component="img"
+            src={companionLogo}
+            alt="Lucky Stats"
+            sx={{ width: 28, height: 28, objectFit: 'contain' }}
+          />
+          <Typography
+            sx={{
+              fontWeight: 800,
+              fontSize: 15,
+              letterSpacing: '-.03em',
+              lineHeight: 1,
+            }}
+          >
+            Lucky Stats
+          </Typography>
+          <Chip
+            label="LIVE"
+            size="small"
+            sx={{
+              height: 19,
+              fontSize: 10,
+              fontWeight: 800,
+              letterSpacing: '.08em',
+              bgcolor: 'rgba(52,211,153,0.14)',
+              color: '#34d399',
+              border: '1px solid rgba(52,211,153,0.3)',
+              '& .MuiChip-label': { px: 0.75 },
+            }}
+          />
+        </Stack>
+
+        {/* Primary Navigation */}
+        <Stack
+          component="nav"
+          aria-label="Lucky Stats Live tools"
+          direction="row"
+          spacing={0.5}
+          alignItems="center"
+          sx={{
+            p: 0.5,
+            borderRadius: '11px',
+            bgcolor: '#11141d',
+            border: '1px solid rgba(255,255,255,0.07)',
+          }}
+        >
+          {navItems.map((item) => {
+            const active = workspaceTab === item.id;
+            return (
+              <Button
+                key={item.id}
                 size="small"
-                value={
-                  undoSubdir
-                    ? `Fixing ${undoSubdir}`
-                    : dir || 'Set replays folder...'
-                }
-                style={{ flexGrow: 1 }}
-              />
-              {ejected && <Typography variant="body2">Ejected!</Typography>}
-              {undoSubdir &&
-                (gettingReplays ? (
-                  <CircularProgress size="24px" style={{ margin: '9px' }} />
-                ) : (
-                  <Tooltip arrow title="Cancel">
-                    <IconButton
-                      onClick={async () => {
-                        const { dir: newDir, isUsb: newIsUsb } =
-                          await window.electron.setUndoSubdir('');
-                        setDir(newDir);
-                        setIsUsb(newIsUsb);
-                        setUndoSubdir('');
-                        refreshReplays(true);
+                aria-current={active ? 'page' : undefined}
+                onClick={() => selectWorkspace(item.id)}
+                startIcon={
+                  item.badge ? (
+                    <Badge
+                      badgeContent={item.badge}
+                      color="warning"
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          fontSize: 10,
+                          height: 15,
+                          minWidth: 15,
+                          px: 0.4,
+                        },
                       }}
                     >
-                      <Close />
-                    </IconButton>
+                      {item.icon}
+                    </Badge>
+                  ) : item.dot ? (
+                    <Badge variant="dot" color="success">
+                      {item.icon}
+                    </Badge>
+                  ) : (
+                    item.icon
+                  )
+                }
+                sx={{
+                  minHeight: 30,
+                  px: 1.5,
+                  borderRadius: '8px',
+                  fontSize: 12.5,
+                  fontWeight: active ? 700 : 550,
+                  transition: 'none',
+                  color: active ? '#04160e' : '#9aa1b7',
+                  bgcolor: active ? '#34d399' : 'transparent',
+                  '&:hover': {
+                    bgcolor: active ? '#2bc48a' : 'rgba(255,255,255,0.06)',
+                    color: active ? '#04160e' : '#eef0f6',
+                  },
+                }}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
+        </Stack>
+
+        {/* Right Controls */}
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ flexShrink: 0 }}
+        >
+          {(livePlayState?.running || mirrorSnapshot?.running) && (
+            <Chip
+              size="small"
+              clickable
+              onClick={() =>
+                selectWorkspace(mirrorSnapshot?.running ? 'stream' : 'live')
+              }
+              label={mirrorSnapshot?.running ? 'Capturing' : 'Live'}
+              icon={
+                <Box
+                  sx={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    bgcolor: '#34d399',
+                    ml: 1,
+                    animation: 'luckyPulse 1.8s ease-in-out infinite',
+                  }}
+                />
+              }
+              sx={{
+                height: 26,
+                bgcolor: 'rgba(52,211,153,0.14)',
+                color: '#6ee7b7',
+                border: '1px solid rgba(52,211,153,0.3)',
+              }}
+            />
+          )}
+          <Settings
+            appVersion={appVersion}
+            latestAppVersion={latestAppVersion}
+            mode={mode}
+            setMode={async (newMode: Mode) => {
+              setMode(newMode);
+              setSelectedSet(EMPTY_SET);
+              setSelectedSetChain(EMPTY_SELECTED_SET_CHAIN);
+              await window.electron.setSelectedSetChain(0, 0, 0);
+            }}
+            useLAN={useLAN}
+            setUseLAN={setUseLAN}
+            enforcerSetting={enforcerSetting}
+            setEnforcerSetting={setEnforcerSetting}
+            vlerkMode={vlerkMode}
+            setVlerkMode={setVlerkMode}
+            guidedMode={guidedMode}
+            setGuidedMode={setGuidedMode}
+            smuggleCostumeIndex={smuggleCostumeIndex}
+            setSmuggleCostumeIndex={setSmuggleCostumeIndex}
+            fileNameFormat={fileNameFormat}
+            setFileNameFormat={setFileNameFormat}
+            folderNameFormat={folderNameFormat}
+            setFolderNameFormat={setFolderNameFormat}
+            hideCopyButton={hideCopyButton}
+            setHideCopyButton={setHideCopyButton}
+            setAdminedTournaments={setAdminedTournaments}
+            setGettingAdminedTournaments={setGettingAdminedTournaments}
+            showErrorDialog={showErrorDialog}
+            enforcerVersion={ENFORCER_VERSION}
+            hostFormat={hostFormat}
+          />
+        </Stack>
+      </Box>
+
+      {/* Workspace Views */}
+      {workspaceTab === 'live' && (
+        <LuckyStatsLivePlay
+          state={livePlayState}
+          onRefresh={refreshLiveStatus}
+          onOpenOverlays={() => {
+            setOverlaySubTab('live');
+            setOverlayLiveSource('personal');
+            selectWorkspace('overlays');
+          }}
+        />
+      )}
+
+      {workspaceTab === 'stream' && (
+        <LuckyStatsMirroring
+          snapshot={mirrorSnapshot}
+          onRefresh={refreshMirrorStatus}
+          onOpenOverlays={() => {
+            setOverlaySubTab('live');
+            setOverlayLiveSource('stream');
+            selectWorkspace('overlays');
+          }}
+          folder={dir}
+          chooseFolder={chooseDir}
+          context={companionMatchContext}
+          bracketPanel={streamBracketPanel}
+          archive={{
+            bestOf: 3,
+            durationMs: 0,
+            scores: [],
+            finalScore: { slots: [] },
+            startMs: Date.now(),
+            players: {
+              entrant1: selectedSet.entrant1Participants.map((p) => ({
+                name: p.displayName,
+                characters: [],
+              })),
+              entrant2: selectedSet.entrant2Participants.map((p) => ({
+                name: p.displayName,
+                characters: [],
+              })),
+            },
+            startgg: {
+              tournament:
+                mode === Mode.PARRYGG
+                  ? {
+                      name: parryggTournament?.name || '',
+                      location: parryggTournament?.venueAddress || '',
+                      parryId: parryggTournament?.id,
+                    }
+                  : {
+                      name: startggTournament.name,
+                      location: startggTournament.location,
+                    },
+              event: selectedSetChain.event,
+              phase: selectedSetChain.phase,
+              phaseGroup: selectedSetChain.phaseGroup,
+              set: {
+                id: selectedSet.sggId,
+                internalId: selectedSet.id,
+                fullRoundText: selectedSet.fullRoundText,
+                ordinal: selectedSet.ordinal,
+                round: selectedSet.round,
+                stream: selectedSet.stream,
+              },
+            },
+          }}
+        />
+      )}
+
+      <CompanionOverlays
+        active={workspaceTab === 'overlays'}
+        connected={luckyStatsConnected}
+        context={companionMatchContext}
+        capture={mirrorSnapshot}
+        initialSubTab={overlaySubTab}
+        initialLiveSource={overlayLiveSource}
+      />
+
+      {workspaceTab === 'uploads' && (
+        <LuckyStats snapshot={luckySnapshot} onRefresh={refreshLuckyStatus} />
+      )}
+
+      {workspaceTab === 'reporter' && (
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Reporter Toolbar (Clean Flex, No Fixed Overlap) */}
+          <Paper
+            variant="outlined"
+            data-companion-toolbar
+            sx={{
+              mx: 2,
+              mt: 1.5,
+              mb: 1.5,
+              borderRadius: '12px',
+              bgcolor: '#0f1117',
+              flexShrink: 0,
+            }}
+          >
+            <Stack
+              direction="row"
+              alignItems="center"
+              divider={<Divider flexItem orientation="vertical" sx={{ my: 1 }} />}
+            >
+              <AppBarSection flexGrow={1} minWidth={0}>
+                <Stack alignItems="center" direction="row">
+                  <Tooltip
+                    arrow
+                    title={
+                      allReplaysSelected
+                        ? 'Deselect all games'
+                        : 'Select all games'
+                    }
+                  >
+                    <Checkbox
+                      size="small"
+                      checked={allReplaysSelected}
+                      onClick={() => {
+                        const newAllReplaysSelected = !allReplaysSelected;
+                        setAllReplaysSelected(newAllReplaysSelected);
+                        applyAllReplaysSelected(replays, newAllReplaysSelected);
+                        replays.forEach((replay) => {
+                          replay.players.forEach((player) => {
+                            player.playerOverrides = {
+                              displayName: '',
+                              entrantId: 0,
+                              participantId: 0,
+                              prefix: '',
+                              pronouns: '',
+                            };
+                          });
+                        });
+                        resetOverrides();
+                        setBatchActives(
+                          getNewBatchActives(
+                            replays.filter((replay) => replay.selected),
+                          ),
+                        );
+                        setReplays(Array.from(replays));
+                      }}
+                    />
                   </Tooltip>
-                ))}
-              {!undoSubdir && (
-                <>
-                  {dir && isUsb && (
-                    <Tooltip arrow title="Eject">
-                      <IconButton
-                        disabled={ejecting}
-                        onClick={async () => {
-                          setEjecting(true);
-                          try {
-                            setEjected(await window.electron.maybeEject());
-                          } finally {
-                            setEjecting(false);
-                          }
-                        }}
-                      >
-                        <Eject />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  {dir && !isUsb && (
-                    <Tooltip arrow title="Close replays folder">
-                      <IconButton
-                        onClick={async () => {
-                          window.electron.closeReplayDir();
-                        }}
-                      >
-                        <Close />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  {dir &&
-                    !dirError.message &&
-                    !gettingReplays &&
-                    (replays.length > 0 || invalidReplays.length > 0) &&
-                    (isUsb ? (
-                      <>
-                        <Tooltip
-                          arrow
-                          title={
-                            wouldDeleteCopyDir
-                              ? 'Would delete copy folder'
-                              : 'Delete replays folder and eject'
-                          }
-                        >
-                          <div>
-                            <IconButton
-                              disabled={wouldDeleteCopyDir}
-                              onClick={() => setDirDeleteDialogOpen(true)}
-                            >
-                              <DeleteForeverOutlined />
-                            </IconButton>
-                          </div>
-                        </Tooltip>
-                        <Dialog
-                          open={dirDeleteDialogOpen}
-                          onClose={() => {
-                            setDirDeleteDialogOpen(false);
+                  <InputBase
+                    disabled
+                    size="small"
+                    value={
+                      undoSubdir
+                        ? `Fixing ${undoSubdir}`
+                        : dir || 'Game-data folder'
+                    }
+                    style={{ flexGrow: 1 }}
+                  />
+                  {ejected && <Typography variant="body2">Ejected!</Typography>}
+                  {undoSubdir &&
+                    (gettingReplays ? (
+                      <CircularProgress size="20px" style={{ margin: '6px' }} />
+                    ) : (
+                      <Tooltip arrow title="Cancel">
+                        <IconButton
+                          size="small"
+                          onClick={async () => {
+                            const { dir: newDir, isUsb: newIsUsb } =
+                              await window.electron.setUndoSubdir('');
+                            setDir(newDir);
+                            setIsUsb(newIsUsb);
+                            setUndoSubdir('');
+                            refreshReplays(true);
                           }}
                         >
-                          <DialogTitle>Delete Replays Folder?</DialogTitle>
-                          <DialogContent>
-                            <Alert severity="warning">
-                              {replays.length} replays{' '}
-                              {invalidReplays.length > 0
-                                ? `(and ${invalidReplays.length} invalid replays) `
-                                : ''}
-                              will be deleted! (And the drive will be ejected if
-                              applicable)
-                            </Alert>
-                          </DialogContent>
-                          <DialogActions>
-                            <Button
-                              disabled={dirDeleting}
-                              endIcon={
-                                dirDeleting ? (
-                                  <CircularProgress size="24px" />
-                                ) : (
-                                  <DeleteForever />
-                                )
-                              }
-                              onClick={async () => {
-                                try {
-                                  await deleteDir([]);
-                                  setGuideState(GuideState.NONE);
-                                } catch (e: any) {
-                                  showErrorDialog([
-                                    e instanceof Error ? e.message : e,
-                                  ]);
-                                } finally {
-                                  setDirDeleteDialogOpen(false);
-                                }
-                              }}
-                              variant="contained"
-                            >
-                              Delete
-                            </Button>
-                          </DialogActions>
-                        </Dialog>
-                      </>
-                    ) : (
-                      <Tooltip
-                        arrow
-                        title={
-                          wouldDeleteCopyDir
-                            ? 'Would delete copy folder'
-                            : 'Delete selected replays'
-                        }
-                      >
-                        <div>
-                          <IconButton
-                            disabled={
-                              selectedReplays.length === 0 ||
-                              wouldDeleteCopyDir ||
-                              dirDeleting
-                            }
-                            onClick={() => deleteSelected(false)}
-                          >
-                            <DeleteForeverOutlined />
-                          </IconButton>
-                        </div>
+                          <Close fontSize="small" />
+                        </IconButton>
                       </Tooltip>
                     ))}
-                  {dir && !gettingReplays && (
-                    <Tooltip arrow title="Refresh replays">
-                      <IconButton
-                        onClick={() => {
-                          refreshReplays();
-                          refreshSubdirs();
-                        }}
-                      >
-                        <Refresh />
-                      </IconButton>
-                    </Tooltip>
+                  {!undoSubdir && (
+                    <>
+                      {dir && isUsb && (
+                        <Tooltip arrow title="Eject">
+                          <IconButton
+                            size="small"
+                            disabled={ejecting}
+                            onClick={async () => {
+                              setEjecting(true);
+                              try {
+                                setEjected(await window.electron.maybeEject());
+                              } finally {
+                                setEjecting(false);
+                              }
+                            }}
+                          >
+                            <Eject fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {dir && !isUsb && (
+                        <Tooltip arrow title="Close game-data folder">
+                          <IconButton
+                            size="small"
+                            onClick={async () => {
+                              window.electron.closeReplayDir();
+                            }}
+                          >
+                            <Close fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {dir &&
+                        !dirError.message &&
+                        !gettingReplays &&
+                        (replays.length > 0 || invalidReplays.length > 0) &&
+                        (isUsb ? (
+                          <>
+                            <Tooltip
+                              arrow
+                              title={
+                                wouldDeleteCopyDir
+                                  ? 'Would delete copy folder'
+                                  : 'Delete game-data folder and eject'
+                              }
+                            >
+                              <div>
+                                <IconButton
+                                  size="small"
+                                  disabled={wouldDeleteCopyDir}
+                                  onClick={() => setDirDeleteDialogOpen(true)}
+                                >
+                                  <DeleteForeverOutlined fontSize="small" />
+                                </IconButton>
+                              </div>
+                            </Tooltip>
+                            <Dialog
+                              open={dirDeleteDialogOpen}
+                              onClose={() => {
+                                setDirDeleteDialogOpen(false);
+                              }}
+                            >
+                              <DialogTitle>Delete Game-Data Folder?</DialogTitle>
+                              <DialogContent>
+                                <Alert severity="warning">
+                                  {replays.length} games{' '}
+                                  {invalidReplays.length > 0
+                                    ? `(and ${invalidReplays.length} invalid files) `
+                                    : ''}
+                                  will be deleted, and the drive will be ejected
+                                  if applicable.
+                                </Alert>
+                              </DialogContent>
+                              <DialogActions>
+                                <Button
+                                  disabled={dirDeleting}
+                                  endIcon={
+                                    dirDeleting ? (
+                                      <CircularProgress size="20px" />
+                                    ) : (
+                                      <DeleteForever />
+                                    )
+                                  }
+                                  onClick={async () => {
+                                    try {
+                                      await deleteDir([]);
+                                      setGuideState(GuideState.NONE);
+                                    } catch (e: any) {
+                                      showErrorDialog([
+                                        e instanceof Error ? e.message : e,
+                                      ]);
+                                    } finally {
+                                      setDirDeleteDialogOpen(false);
+                                    }
+                                  }}
+                                  variant="contained"
+                                  color="error"
+                                >
+                                  Delete
+                                </Button>
+                              </DialogActions>
+                            </Dialog>
+                          </>
+                        ) : (
+                          <Tooltip
+                            arrow
+                            title={
+                              wouldDeleteCopyDir
+                                ? 'Would delete copy folder'
+                                : 'Delete selected game data'
+                            }
+                          >
+                            <div>
+                              <IconButton
+                                size="small"
+                                disabled={
+                                  selectedReplays.length === 0 ||
+                                  wouldDeleteCopyDir ||
+                                  dirDeleting
+                                }
+                                onClick={() => deleteSelected(false)}
+                              >
+                                <DeleteForeverOutlined fontSize="small" />
+                              </IconButton>
+                            </div>
+                          </Tooltip>
+                        ))}
+                      {dir && !gettingReplays && (
+                        <Tooltip arrow title="Refresh game data">
+                          <IconButton
+                            size="small"
+                            onClick={() => {
+                              refreshReplays();
+                              refreshSubdirs();
+                            }}
+                          >
+                            <Refresh fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {gettingReplays ? (
+                        <CircularProgress
+                          size="20px"
+                          style={{ margin: '6px' }}
+                        />
+                      ) : (
+                        <Tooltip arrow title="Choose game-data folder">
+                          <IconButton size="small" onClick={chooseDir}>
+                            <FolderOpen fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </>
                   )}
-                  {gettingReplays ? (
-                    <CircularProgress size="24px" style={{ margin: '9px' }} />
-                  ) : (
-                    <Tooltip arrow title="Set replays folder">
-                      <IconButton onClick={chooseDir}>
-                        <FolderOpen />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                </>
-              )}
+                </Stack>
+              </AppBarSection>
+              <AppBarSection width={300}>
+                {tournamentToolbarControl}
+              </AppBarSection>
             </Stack>
-          </AppBarSection>
-          <Divider
-            flexItem
-            orientation="vertical"
-            style={{ marginTop: 8, marginBottom: 8 }}
-          />
-          <AppBarSection width={300}>
-            {mode === Mode.STARTGG && (
-              <Stack direction="row">
-                <InputBase
-                  disabled
-                  size="small"
-                  value={startggTournament.slug || 'Set start.gg tournament...'}
-                  style={{ flexGrow: 1 }}
-                />
-                <Tooltip arrow title="Refresh tournament and all descendants">
-                  <div>
-                    <IconButton
-                      disabled={gettingTournament}
-                      onClick={() =>
-                        getStartggTournament(startggTournament.slug)
-                      }
-                    >
-                      {gettingTournament ? (
-                        <CircularProgress size="24px" />
-                      ) : (
-                        <Refresh />
-                      )}
-                    </IconButton>
-                  </div>
-                </Tooltip>
-                <Tooltip arrow title="Set start.gg tournament">
-                  <IconButton
-                    aria-label="Set start.gg tournament"
-                    onClick={() => setSlugDialogOpen(true)}
-                  >
-                    <Edit />
-                  </IconButton>
-                </Tooltip>
-                <Dialog
-                  open={slugDialogOpen}
-                  onClose={() => {
-                    setSlugDialogOpen(false);
-                  }}
-                >
-                  <StartggTournamentForm
-                    gettingAdminedTournaments={gettingAdminedTournaments}
-                    adminedTournaments={adminedTournaments}
-                    gettingTournament={gettingTournament}
-                    getAdminedTournaments={async () => {
-                      setGettingAdminedTournaments(true);
-                      try {
-                        setAdminedTournaments(
-                          await window.electron.getTournaments(),
-                        );
-                      } catch (e: unknown) {
-                        showErrorDialog([
-                          `Unable to fetch admined tournaments: ${
-                            e instanceof Error ? e.message : e
-                          }`,
-                        ]);
-                      }
-                      setGettingAdminedTournaments(false);
-                    }}
-                    getTournament={getStartggTournament}
-                    close={() => {
-                      setSlugDialogOpen(false);
-                    }}
-                  />
-                </Dialog>
-              </Stack>
-            )}
-            {mode === Mode.PARRYGG && (
-              <Stack direction="row">
-                <InputBase
-                  disabled
-                  size="small"
-                  value={parryggSlug || 'Set parry.gg tournament...'}
-                  style={{ flexGrow: 1 }}
-                />
-                <Tooltip arrow title="Refresh tournament and all descendants">
-                  <div>
-                    <IconButton
-                      disabled={gettingTournament}
-                      onClick={() => getParryggTournament(parryggSlug)}
-                    >
-                      {gettingTournament ? (
-                        <CircularProgress size="24px" />
-                      ) : (
-                        <Refresh />
-                      )}
-                    </IconButton>
-                  </div>
-                </Tooltip>
-                <Tooltip arrow title="Set parry.gg tournament">
-                  <IconButton
-                    aria-label="Set parry.gg tournament"
-                    onClick={() => setParryggSlugDialogOpen(true)}
-                  >
-                    <Edit />
-                  </IconButton>
-                </Tooltip>
-                <Dialog
-                  open={parryggSlugDialogOpen}
-                  onClose={() => {
-                    setParryggSlugDialogOpen(false);
-                  }}
-                >
-                  <ParryggTournamentForm
-                    gettingAdminedTournaments={gettingAdminedTournaments}
-                    adminedTournaments={adminedTournaments}
-                    gettingTournament={gettingTournament}
-                    getAdminedTournaments={async () => {
-                      setGettingAdminedTournaments(true);
-                      try {
-                        setAdminedTournaments(
-                          await window.electron.getTournaments(),
-                        );
-                      } catch (e: unknown) {
-                        showErrorDialog([
-                          `Unable to fetch admined tournaments: ${
-                            e instanceof Error ? e.message : e
-                          }`,
-                        ]);
-                      }
-                      setGettingAdminedTournaments(false);
-                    }}
-                    getTournament={getParryggTournament}
-                    close={() => {
-                      setParryggSlugDialogOpen(false);
-                    }}
-                  />
-                </Dialog>
-              </Stack>
-            )}
-            {mode === Mode.OFFLINE_MODE && (
-              <OfflineModeConnection
-                offlineModeStatus={offlineModeStatus}
-                offlineModeTournament={offlineModeTournament}
-              />
-            )}
-            {mode === Mode.MANUAL && (
-              <ManualBar
-                manualDialogOpen={manualDialogOpen}
-                setManualDialogOpen={setManualDialogOpen}
-                manualNames={manualNames}
-                setManualNames={setManualNamesOuter}
-              />
-            )}
-          </AppBarSection>
-        </Toolbar>
-      </AppBar>
-      <TopColumns
-        direction="row"
-        divider={<Divider flexItem orientation="vertical" />}
-        spacing="8px"
-      >
-        <TopColumn flexGrow={1} minWidth="600px">
+          </Paper>
+          <TopColumns direction="row" spacing="16px">
+        <TopColumn
+          data-companion-library
+          flexGrow={1}
+          minWidth="0"
+          sx={{ flexBasis: 0 }}
+        >
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            sx={{ mb: 2, px: 1 }}
+          >
+            <Typography variant="h6">Game library</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {replays.length} {replays.length === 1 ? 'game' : 'games'}
+            </Typography>
+          </Stack>
+          {!dir && (
+            <Box
+              sx={{
+                minHeight: 240,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                p: 4,
+                border: '1px dashed #2d3945',
+                borderRadius: '16px',
+                mb: 3,
+                background:
+                  'radial-gradient(ellipse at top, #34d3990b, transparent 70%)',
+              }}
+            >
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: 3,
+                  background: '#34d39914',
+                  color: 'primary.main',
+                  mb: 2,
+                }}
+              >
+                <FolderOpen sx={{ fontSize: 32, display: 'block' }} />
+              </Box>
+              <Typography variant="h6">Your games, connected</Typography>
+              <Typography
+                color="text.secondary"
+                sx={{ mt: 1, mb: 2.5, maxWidth: 330 }}
+              >
+                Choose your game-data folder to organize games and report
+                tournament sets.
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<FolderOpen />}
+                onClick={chooseDir}
+              >
+                Choose game-data folder
+              </Button>
+            </Box>
+          )}
           {dir &&
             !gettingReplays &&
             (!dirError.message ? (
@@ -2386,7 +3075,7 @@ function Hello() {
                   <DialogTitle>
                     {skewDetected
                       ? 'Large time gap detected!'
-                      : 'Re-order replays'}
+                      : 'Reorder games'}
                   </DialogTitle>
                   <DialogContent>
                     {replays.map((replay, i) => (
@@ -2509,6 +3198,7 @@ function Hello() {
           />
         </TopColumn>
         <TopColumn
+          data-companion-bracket
           width="300px"
           style={{ flexShrink: 0 }}
           sx={{
@@ -2521,6 +3211,14 @@ function Hello() {
                 : undefined,
           }}
         >
+          <Typography variant="h6" sx={{ mb: 2, px: 1 }}>
+            {mode === Mode.MANUAL ? 'Players' : 'Tournament'}
+          </Typography>
+          {mode !== Mode.MANUAL && !selectedSetChain.event && (
+            <Typography color="text.secondary" sx={{ px: 1, mb: 2 }}>
+              Choose a tournament from the toolbar to find your next set.
+            </Typography>
+          )}
           <RightColumn
             mode={mode}
             guideState={guideState}
@@ -2550,7 +3248,7 @@ function Hello() {
             minWidth="600px"
             padding="20px 0 0 42px"
           >
-            <Stack direction="row">
+            <Stack direction="row" spacing={0.5}>
               {batchChip(0)}
               {batchChip(1)}
               {batchChip(2)}
@@ -2567,6 +3265,11 @@ function Hello() {
               >
                 <GuidedDialog
                   open={guidedDialogOpen}
+                  onClose={() => {
+                    setGuidedMode(false);
+                    setGuideBackdropOpen(false);
+                    window.electron.setGuidedMode(false);
+                  }}
                   mode={mode}
                   gettingAdminedTournaments={gettingAdminedTournaments}
                   adminedTournaments={adminedTournaments}
@@ -2576,14 +3279,9 @@ function Hello() {
                       setAdminedTournaments(
                         await window.electron.getTournaments(),
                       );
-                    } catch (e: unknown) {
-                      showErrorDialog([
-                        `Unable to fetch admined tournaments: ${
-                          e instanceof Error ? e.message : e
-                        }`,
-                      ]);
+                    } finally {
+                      setGettingAdminedTournaments(false);
                     }
-                    setGettingAdminedTournaments(false);
                   }}
                   gettingTournament={gettingTournament}
                   tournamentSet={tournamentSet}
@@ -2848,7 +3546,7 @@ function Hello() {
                         window.dispatchEvent(new Event(WindowEvent.CTRLS));
                       }}
                     >
-                      {superKey} + S: Copy replays
+                      {superKey} + S: Copy game data
                     </Typography>
                   )}
                 </Stack>
@@ -2860,7 +3558,7 @@ function Hello() {
                       setSkewDialogOpen(true);
                     }}
                   >
-                    {superKey} + T: Re-order replays
+                    {superKey} + T: Reorder games
                   </Typography>
                   <Typography
                     variant="caption"
@@ -3158,6 +3856,8 @@ function Hello() {
           </Stack>
         </BottomColumns>
       </Bottom>
+        </Box>
+      )}
       <Dialog
         open={undoDialogOpen}
         onClose={() => {
@@ -3217,39 +3917,6 @@ function Hello() {
         }}
         open={errorDialogOpen}
       />
-      <LuckyStats onEnabledChange={setLuckyStatsEnabled} />
-      <Settings
-        appVersion={appVersion}
-        latestAppVersion={latestAppVersion}
-        mode={mode}
-        setMode={async (newMode: Mode) => {
-          setMode(newMode);
-          setSelectedSet(EMPTY_SET);
-          setSelectedSetChain(EMPTY_SELECTED_SET_CHAIN);
-          await window.electron.setSelectedSetChain(0, 0, 0);
-        }}
-        useLAN={useLAN}
-        setUseLAN={setUseLAN}
-        enforcerSetting={enforcerSetting}
-        setEnforcerSetting={setEnforcerSetting}
-        vlerkMode={vlerkMode}
-        setVlerkMode={setVlerkMode}
-        guidedMode={guidedMode}
-        setGuidedMode={setGuidedMode}
-        smuggleCostumeIndex={smuggleCostumeIndex}
-        setSmuggleCostumeIndex={setSmuggleCostumeIndex}
-        fileNameFormat={fileNameFormat}
-        setFileNameFormat={setFileNameFormat}
-        folderNameFormat={folderNameFormat}
-        setFolderNameFormat={setFolderNameFormat}
-        hideCopyButton={hideCopyButton}
-        setHideCopyButton={setHideCopyButton}
-        setAdminedTournaments={setAdminedTournaments}
-        setGettingAdminedTournaments={setGettingAdminedTournaments}
-        showErrorDialog={showErrorDialog}
-        enforcerVersion={ENFORCER_VERSION}
-        hostFormat={hostFormat}
-      />
       <GlobalHotKeys
         keyMap={{
           COPY: window.electron.isMac
@@ -3305,7 +3972,7 @@ function Hello() {
           },
         }}
       />
-    </>
+    </Box>
   );
 }
 
@@ -3313,7 +3980,14 @@ export default function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Hello />} />
+        <Route
+          path="/"
+          element={
+            <CompanionSession>
+              <Hello />
+            </CompanionSession>
+          }
+        />
       </Routes>
     </Router>
   );

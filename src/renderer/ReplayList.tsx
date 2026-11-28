@@ -35,6 +35,8 @@ import SubdirChips from './SubdirChips';
 
 const PlayersRow = styled.div`
   display: flex;
+  gap: 4px;
+  margin: 6px 0;
 `;
 
 const QuarterSegment = styled.div`
@@ -52,7 +54,7 @@ const ReplayContent = styled.div`
 `;
 
 const chipStyle = {
-  width: '25%',
+  width: 'calc(25% - 3px)',
 };
 
 export function SkewReplay({ replay }: { replay: Replay }) {
@@ -189,7 +191,7 @@ const ReplayListItem = forwardRef(
                     cursor: 'pointer',
                     overflow: 'hidden',
                     textWrap: 'nowrap',
-                    backgroundColor: elevateNames ? 'white' : undefined,
+                    backgroundColor: elevateNames ? '#0f1117' : undefined,
                   }}
                   sx={{
                     zIndex: (theme) =>
@@ -216,7 +218,7 @@ const ReplayListItem = forwardRef(
                     alignItems: 'center',
                     overflow: 'hidden',
                     textWrap: 'nowrap',
-                    backgroundColor: elevateNames ? 'white' : undefined,
+                    backgroundColor: elevateNames ? '#0f1117' : undefined,
                   }}
                   sx={{
                     zIndex: (theme) =>
@@ -240,7 +242,7 @@ const ReplayListItem = forwardRef(
                   cursor: 'pointer',
                   overflow: 'hidden',
                   textWrap: 'nowrap',
-                  backgroundColor: elevateNames ? 'white' : undefined,
+                  backgroundColor: elevateNames ? '#0f1117' : undefined,
                 }}
                 sx={{
                   zIndex: (theme) =>
@@ -271,7 +273,7 @@ const ReplayListItem = forwardRef(
               style={{
                 alignItems: 'center',
                 cursor: 'pointer',
-                backgroundColor: elevateNames ? 'white' : undefined,
+                backgroundColor: elevateNames ? '#0f1117' : undefined,
               }}
               sx={{
                 zIndex: (theme) =>
@@ -293,7 +295,7 @@ const ReplayListItem = forwardRef(
               typography="caption"
               style={{
                 alignItems: 'center',
-                backgroundColor: elevateNames ? 'white' : undefined,
+                backgroundColor: elevateNames ? '#0f1117' : undefined,
               }}
               sx={{
                 zIndex: (theme) =>
@@ -312,7 +314,7 @@ const ReplayListItem = forwardRef(
             style={{
               alignItems: 'center',
               cursor: 'pointer',
-              backgroundColor: elevateNames ? 'white' : undefined,
+              backgroundColor: elevateNames ? '#0f1117' : undefined,
             }}
             sx={{
               zIndex: (theme) =>
@@ -473,6 +475,11 @@ const ReplayListItem = forwardRef(
             : { opacity: '50%' }
         }
         selected={replay.selected}
+        sx={{
+          border: '1px solid #293242', borderRadius: '12px', mb: 1.5, py: 1.5, pr: 1.5,
+          '&.Mui-selected': { backgroundColor: '#10241f', borderColor: '#295a48' },
+          '&.Mui-selected:hover': { backgroundColor: '#153128' },
+        }}
         onClick={onClickCallback}
       >
         <Checkbox checked={replay.selected} />
@@ -543,7 +550,7 @@ export default function ReplayList({
   return (
     <List
       disablePadding
-      style={{ backgroundColor: 'white' }}
+      style={{ backgroundColor: '#0f1117' }}
       sx={{
         zIndex: (theme) => (elevate ? theme.zIndex.drawer + 2 : undefined),
       }}
@@ -557,7 +564,7 @@ export default function ReplayList({
       )}
       {replays.length === 0 ? (
         <Alert severity="warning" sx={{ mb: '8px', mt: '8px', pl: '10px' }}>
-          {dirInit ? 'Click refresh replays!' : 'No replays in folder.'}
+          {dirInit ? 'Refresh to load game data.' : 'No game data in this folder.'}
         </Alert>
       ) : (
         replays.map((replay, index) => (

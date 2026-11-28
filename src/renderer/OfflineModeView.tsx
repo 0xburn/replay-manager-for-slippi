@@ -321,7 +321,7 @@ export default function OfflineModeView({
   ) => Promise<void>;
 }) {
   return (
-    <Box bgcolor="white">
+    <Box bgcolor="background.paper">
       {offlineModeTournament.events.map((event) => (
         <EventView
           key={event.id}

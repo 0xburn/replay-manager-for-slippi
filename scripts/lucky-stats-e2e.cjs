@@ -8,6 +8,7 @@ const os = require('node:os');
 const assert = require('node:assert/strict');
 
 async function main() {
+  delete process.env.ELECTRON_RUN_AS_NODE;
   const parry = process.env.PLATFORM === 'parry';
   const setId = parry ? '01a0bc51-736d-761d-b6ed-042418c5cd14' : '12345678';
   const tournamentId = '01a0bc41-9f3b-70fa-8c35-500608f7dcab';
@@ -77,7 +78,7 @@ async function main() {
         return;
       }
       assert.match(req.headers.authorization, /^Bearer l7u_/);
-      assert.equal(req.headers['x-app-id'], 'replay-reporter');
+      assert.equal(req.headers['x-app-id'], 'lucky-stats-companion');
       const send = (data, status = 200) => {
         res.writeHead(status, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(data));
@@ -194,16 +195,34 @@ async function main() {
       timeout: 60000,
     });
     await app.evaluate(
-      ({ dialog }, { port, folder }) => {
+      ({ dialog, shell }, { port, folder }) => {
+        shell.openExternal = async (url) => {
+          global.__loginURL = url;
+        };
         const realFetch = global.fetch;
         global.fetch = (url, opts) =>
-          realFetch(
-            String(url).replace(
-              'https://luckystats.gg/api/integrations/v1',
-              `http://127.0.0.1:${port}`,
-            ),
-            opts,
-          );
+          String(url).endsWith('/desktop/token')
+            ? Promise.resolve(
+                new Response(
+                  JSON.stringify({
+                    token_type: 'Bearer',
+                    access_token: `l7u_${'a'.repeat(64)}`,
+                    scope:
+                      'game-data:upload game-data:status live:stream startgg:manage',
+                  }),
+                  {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  },
+                ),
+              )
+            : realFetch(
+                String(url).replace(
+                  'https://luckystats.gg/api/integrations/v1',
+                  `http://127.0.0.1:${port}`,
+                ),
+                opts,
+              );
         const https = process.mainModule.require('https');
         const original = https.request;
         https.request = (url, options, callback) =>
@@ -231,36 +250,40 @@ async function main() {
     }
     assert.ok(page);
     page.setDefaultTimeout(20000);
-    // Upstream may auto-open Settings when a new app release is available.
-    const settingsHeading = page.getByRole('heading', {
-      name: 'Settings',
-      exact: true,
-    });
-    await settingsHeading.waitFor({ timeout: 3000 }).catch(() => {});
-    if (await settingsHeading.isVisible()) {
-      await page.keyboard.press('Escape');
-      await settingsHeading.waitFor({ state: 'hidden' });
+    await page.waitForFunction(
+      () =>
+        document.body.textContent.includes('Login with Lucky Stats') ||
+        document.body.textContent.includes('Game library'),
+    );
+    if (
+      await page
+        .getByRole('button', { name: 'Login with Lucky Stats', exact: true })
+        .count()
+    ) {
+      await page
+        .getByRole('button', { name: 'Login with Lucky Stats', exact: true })
+        .click();
+      await page
+        .getByRole('button', { name: 'Cancel login', exact: true })
+        .waitFor();
+      const url = new URL(await app.evaluate(() => global.__loginURL));
+      const callback = new URL(url.searchParams.get('redirect_uri'));
+      callback.searchParams.set('state', url.searchParams.get('state'));
+      callback.searchParams.set('code', 'b'.repeat(64));
+      assert.equal((await fetch(callback)).status, 200);
     }
-    try {
-      await page.getByRole('button', { name: /^Lucky Stats$/i }).click();
-    } catch (error) {
-      console.log(await page.locator('body').innerText());
-      await page.screenshot({ path: '/tmp/lucky-startup-failure.png' });
-      throw error;
-    }
+    await page
+      .getByRole('button', { name: 'Account & uploads', exact: true })
+      .click();
     return page;
   }
   try {
     let page = await launch();
-    await page.getByLabel('Upload key').fill(`l7u_${'a'.repeat(64)}`);
-    await page.getByRole('button', { name: /^Connect$/i }).click();
     await page.getByText('Automatic uploads on', { exact: true }).waitFor();
     assert.equal(await page.getByRole('switch').count(), 0);
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page
-      .getByRole('switch', { name: 'Pause Lucky Stats uploads' })
-      .click();
+    await page.getByRole('switch', { name: 'Pause uploads' }).click();
     await page.waitForFunction(
       async () => !(await window.electron.luckyStatus()).enabled,
     );
@@ -269,7 +292,9 @@ async function main() {
       path: path.join(shots, 'fixture-upload-settings.png'),
     });
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /^Lucky Stats$/i }).click();
+    await page
+      .getByRole('button', { name: 'Account & uploads', exact: true })
+      .click();
     await page
       .getByText('Uploads paused. Resume in Settings → Lucky Stats.')
       .waitFor();
@@ -285,15 +310,15 @@ async function main() {
     await page.getByText(`Set ${setId} · Queued`, { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page
-      .getByRole('switch', { name: 'Pause Lucky Stats uploads' })
-      .click();
+    await page.getByRole('switch', { name: 'Pause uploads' }).click();
     await page.waitForFunction(
       async () => (await window.electron.luckyStatus()).enabled,
     );
     await page.waitForTimeout(500);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /^Lucky Stats$/i }).click();
+    await page
+      .getByRole('button', { name: 'Account & uploads', exact: true })
+      .click();
     await page
       .getByText(`Set ${setId} · Uploaded · waiting for tournament finish`, {
         exact: true,

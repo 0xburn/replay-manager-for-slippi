@@ -1,3 +1,4 @@
+import CompanionTheme from './theme';
 import React, { useEffect, useState } from 'react';
 import {
   CircularProgress,
@@ -123,4 +124,4 @@ function Entrants() {
 
 const container = document.getElementById('root') as HTMLElement;
 const root = createRoot(container);
-root.render(<Entrants />);
+root.render(<CompanionTheme><Entrants /></CompanionTheme>);

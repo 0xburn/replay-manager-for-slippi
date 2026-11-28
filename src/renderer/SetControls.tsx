@@ -92,7 +92,7 @@ function isValid(player: Player) {
 
 function setAndReplaysValid(selectedReplays: Replay[], set: Set) {
   if (selectedReplays.length === 0) {
-    return { valid: false, reason: 'No replays selected' };
+    return { valid: false, reason: 'No games selected' };
   }
 
   let reason = '';
@@ -494,9 +494,9 @@ export default function SetControls({
 
   let deleteOverrideReason = '';
   if (set.fullRoundText === 'Grand Final' && hasRemainingReplays) {
-    deleteOverrideReason = 'possible Grand Finals Reset replays detected';
+    deleteOverrideReason = 'possible Grand Finals reset games detected';
   } else if (wouldDeleteCopyDir) {
-    deleteOverrideReason = 'would delete replays in copy folder';
+    deleteOverrideReason = 'would delete game data in the copy folder';
   }
 
   let reportCopyDeleteIntent = 'Report';
@@ -869,7 +869,7 @@ export default function SetControls({
             <LabeledCheckbox
               checked={reportSettings.alsoCopy || undoSubdir.length > 0}
               disabled={undoSubdir.length > 0}
-              label="Copy replays after reporting"
+              label="Copy game data after reporting"
               labelPlacement="start"
               set={(checked: boolean) => {
                 const newReportSettings = { ...reportSettings };

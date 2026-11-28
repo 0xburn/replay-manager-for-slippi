@@ -57,6 +57,7 @@ export enum State {
 }
 
 export type Participant = {
+  startggPlayerId?: number;
   id: Id;
   displayName: string;
   prefix: string;

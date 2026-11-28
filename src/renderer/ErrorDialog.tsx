@@ -18,7 +18,7 @@ export default function ErrorDialog({
 }) {
   return (
     <Dialog open={open} onClose={onClose}>
-      <DialogTitle>Error! (You may want to copy this message)</DialogTitle>
+      <DialogTitle>Could not complete action</DialogTitle>
       <DialogContent>
         {messages.map((message, i) => (
           // eslint-disable-next-line react/no-array-index-key

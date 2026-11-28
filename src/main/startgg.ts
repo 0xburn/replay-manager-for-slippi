@@ -1,3 +1,4 @@
+import { luckyStartggRequest } from './luckyStats';
 import {
   AdminedTournament,
   Event,
@@ -159,15 +160,9 @@ async function wrappedFetch(
 }
 
 async function fetchGql(key: string, query: string, variables: any) {
-  const response = await wrappedFetch('https://api.start.gg/gql/alpha', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-  const json = await response.json();
+  const operation = /(?:query|mutation)\s+(\w+)/.exec(query)?.[1];
+  if (!operation) throw new Error('Unsupported tournament operation.');
+  const json = await luckyStartggRequest(operation, variables);
   if (Array.isArray(json.errors) && json.errors.length > 0) {
     const message = json.errors[0].message as string;
     const retryMsg =
@@ -285,7 +280,7 @@ async function getMissingPlayerParticipants(
       );
       const query = `query PlayersQuery {${inner}\n}`;
       // eslint-disable-next-line no-await-in-loop
-      const data = await fetchGql(key, query, {});
+      const data = await fetchGql(key, query, {ids: queryPlayerParticipants.map(p => p.playerId)});
       queryPlayerParticipants.forEach(({ playerId, participantId }) => {
         const player = data[`playerId${playerId}`];
         const pronouns = player.user?.genderPronoun || '';
@@ -387,6 +382,7 @@ async function getLadderPhaseGroup(
       const player = idToApiPlayer.get(playerId)!;
       const participant: Participant = {
         id: participantId,
+        startggPlayerId: playerId,
         prefix: player.prefix,
         displayName: player.displayName,
         pronouns: playerIdToPronouns.get(playerId) ?? '',
@@ -532,6 +528,7 @@ export async function getPhaseGroup(
             const pronouns = playerIdToPronouns.get(playerId) || '';
             const newParticipant: Participant = {
               id: participantId,
+        startggPlayerId: playerId,
               displayName,
               prefix: prefix ?? '',
               pronouns: pronouns ?? '',
@@ -717,7 +714,7 @@ export async function getPhaseGroup(
         );
         const query = `query StreamsQuery {${inner}\n}`;
         // eslint-disable-next-line no-await-in-loop
-        const data = await fetchGql(key, query, {});
+        const data = await fetchGql(key, query, {ids: queryStreamSets.map(s => s.streamId)});
         queryStreamSets.forEach(({ setId, streamId }) => {
           const gqlStream = data[`streamId${streamId}`];
           if (

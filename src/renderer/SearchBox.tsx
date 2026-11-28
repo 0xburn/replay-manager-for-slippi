@@ -47,11 +47,11 @@ export default function SearchBox({
       <>
         <Box
           style={{
-            background: '#F5A9B8',
+            background: '#0f1117',
             padding: '8px',
             position: 'fixed',
             width: '300px',
-            right: 0,
+            right: 16,
           }}
           sx={{
             zIndex: (theme) => theme.zIndex.drawer + 5,

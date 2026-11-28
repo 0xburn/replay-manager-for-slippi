@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import { CSSProperties, DragEvent, ReactElement } from 'react';
 import { Id, NameWithHighlight, PlayerOverrides } from '../common/types';
+import { luckyTheme } from './theme';
 import { highlightColor } from '../common/constants';
 
 function parseId(id: string): Id {
@@ -90,7 +91,7 @@ export function DraggableChip({
 
   return (
     <ThemeProvider
-      theme={createTheme({
+      theme={createTheme(luckyTheme, {
         components: {
           MuiButtonBase: {
             defaultProps: {
@@ -100,13 +101,13 @@ export function DraggableChip({
         },
         palette: {
           primary: {
-            contrastText: '#FFF',
-            light: '#5BCEFA',
-            main: '#5BCEFA',
-            dark: '#5BCEFA',
+            contrastText: '#061710',
+            light: '#34d399',
+            main: '#34d399',
+            dark: '#34d399',
           },
           action: {
-            hover: elevate ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.04)',
+            hover: 'rgba(52, 211, 153, 0.12)',
           },
         },
       })}
@@ -141,7 +142,7 @@ export function DraggableChip({
         onDragStart={dragStart}
         label={<Name nameWithHighlight={nameWithHighlight} />}
         sx={{
-          backgroundColor: !selected && elevate ? 'white' : undefined,
+          backgroundColor: !selected && elevate ? '#0f1117' : undefined,
           zIndex: (theme) => {
             if (selected) {
               return theme.zIndex.drawer + 4;
@@ -211,10 +212,10 @@ export function DroppableChip({
   const themeOptions: ThemeOptions = {
     palette: {
       secondary: {
-        contrastText: '#FFF',
-        light: '#F5A9B8',
-        main: '#F5A9B8',
-        dark: '#F5A9B8',
+        contrastText: '#061710',
+        light: '#a78bfa',
+        main: '#a78bfa',
+        dark: '#a78bfa',
       },
     },
   };
@@ -257,7 +258,7 @@ export function DroppableChip({
       style={style}
       sx={{
         backgroundColor:
-          active && elevate && !selectedChip ? 'white' : undefined,
+          active && elevate && !selectedChip ? '#0f1117' : undefined,
         zIndex: (theme) => {
           if (active && selectedChip) {
             return theme.zIndex.drawer + 4;
@@ -273,7 +274,7 @@ export function DroppableChip({
   );
 
   return (
-    <ThemeProvider theme={createTheme(themeOptions)}>
+    <ThemeProvider theme={createTheme(luckyTheme, themeOptions)}>
       {active ? (
         <Tooltip
           arrow

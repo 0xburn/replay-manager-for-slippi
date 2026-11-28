@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Box,
@@ -8,23 +8,32 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
+  FormControlLabel,
   LinearProgress,
-  Link,
+  Paper,
   Stack,
-  TextField,
+  Switch,
   Typography,
 } from '@mui/material';
-import { CloudUpload } from '@mui/icons-material';
+import {
+  CheckCircleOutline,
+  CloudUpload,
+  CreateNewFolder,
+  Logout,
+  Refresh,
+} from '@mui/icons-material';
 import { LuckySnapshot } from '../common/luckyStats';
 
 const labels = {
   pending: 'Queued',
   uploading: 'Uploading',
-  staged: 'Uploaded · waiting for tournament finish',
+  staged: 'Uploaded',
   superseded: 'Replaced',
   blocked: 'Needs attention',
   cancelled: 'Discarded',
 };
+
 const analyticsLabels: Record<string, string> = {
   waiting_for_tournament: 'Waiting for tournament finish',
   waiting_for_import: 'Waiting for import',
@@ -33,47 +42,26 @@ const analyticsLabels: Record<string, string> = {
   needs_attention: 'Needs attention',
   unavailable: 'Unavailable',
 };
+
 export default function LuckyStats({
-  onEnabledChange,
+  snapshot,
+  onRefresh,
 }: {
-  onEnabledChange: (enabled: boolean) => void;
+  snapshot?: LuckySnapshot;
+  onRefresh: () => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
-  const [snapshot, setSnapshot] = useState<LuckySnapshot>();
-  const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [discard, setDiscard] = useState<string>();
   const [reopen, setReopen] = useState<string>();
   const [confirm, setConfirm] = useState<string>();
-  useEffect(() => {
-    let active = true;
-    const poll = async () => {
-      try {
-        const state = await window.electron.luckyStatus();
-        if (active) {
-          setSnapshot(state);
-          onEnabledChange(state.connected && state.enabled);
-        }
-      } catch {
-        if (active) setError('Could not read Lucky Stats upload status.');
-      }
-    };
-    poll();
-    const timer = setInterval(poll, 1000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [onEnabledChange]);
+
   const act = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
     try {
       await action();
-      const state = await window.electron.luckyStatus();
-      setSnapshot(state);
-      onEnabledChange(state.connected && state.enabled);
+      await onRefresh();
     } catch (e) {
       setError(
         e instanceof Error ? e.message : 'Could not update Lucky Stats.',
@@ -82,357 +70,440 @@ export default function LuckyStats({
       setBusy(false);
     }
   };
+
+  const tournaments = Array.from(
+    new Set((snapshot?.jobs || []).map((j) => j.tournament)),
+  );
+
   return (
-    <>
-      <Button
-        variant="outlined"
-        startIcon={<CloudUpload />}
-        onClick={() => setOpen(true)}
-        sx={{
-          position: 'fixed',
-          bottom: 8,
-          left: 56,
-          zIndex: 1200,
-          backgroundColor: 'background.paper',
-        }}
-      >
-        Lucky Stats
-      </Button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        fullWidth
-        maxWidth="md"
-      >
-        <DialogTitle>Lucky Stats game data</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2}>
-            <Typography>
-              Upload each copied Start.gg or Parry set automatically. Corrected
-              copies replace the previous set. Start advanced analytics when the
-              tournament finishes.
+    <Box
+      data-companion-uploads
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        px: 3,
+        py: 3,
+      }}
+    >
+      <Stack spacing={2.5} sx={{ maxWidth: 820, mx: 'auto' }}>
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          spacing={2}
+          flexWrap="wrap"
+          useFlexGap
+        >
+          <Box>
+            <Typography component="h1" variant="h5">
+              Uploads
             </Typography>
-            {error || snapshot?.error ? (
-              <Alert severity="error">{error || snapshot?.error}</Alert>
-            ) : null}
-            {!snapshot?.connected && (
-              <Stack spacing={1}>
-                <Button
-                  variant="contained"
-                  disabled={busy}
-                  onClick={() =>
-                    act(() =>
-                      ['waiting', 'connecting'].includes(
-                        snapshot?.login?.state || '',
-                      )
-                        ? window.electron.luckyLoginCancel()
-                        : window.electron.luckyLogin(),
-                    )
-                  }
-                >
-                  {['waiting', 'connecting'].includes(
-                    snapshot?.login?.state || '',
-                  )
-                    ? 'Cancel login'
-                    : 'Login with Lucky Stats'}
-                </Button>
-                {snapshot?.login?.state === 'waiting' && (
-                  <Typography role="status">
-                    Complete login in your browser.
-                  </Typography>
-                )}
-                {snapshot?.login?.state === 'connecting' && (
-                  <Typography role="status">Connecting…</Typography>
-                )}
-                {snapshot?.login?.message && (
-                  <Alert severity="error">{snapshot.login.message}</Alert>
-                )}
-              </Stack>
-            )}
-            <Link
-              href="https://luckystats.gg/account?tab=api#upload-keys"
-              target="_blank"
-              rel="noreferrer"
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              Completed sets upload automatically. Finish a tournament when all
+              sets are uploaded.
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<CreateNewFolder fontSize="small" />}
+              disabled={busy || !snapshot?.connected}
+              onClick={() => act(() => window.electron.luckyAddFolder())}
             >
-              Or create an upload key on Lucky Stats
-            </Link>
-            <Typography variant="body2">
-              For Start.gg, connect your account on Lucky Stats. For Parry, use
-              your Parry API key in app settings; Lucky Stats checks its
-              tournament permissions with Parry.
-            </Typography>
-            {snapshot?.connected ? (
-              <Chip
-                label={snapshot.enabled ? 'Automatic uploads on' : 'Connected'}
-                color="success"
-                sx={{ alignSelf: 'flex-start' }}
-              />
-            ) : (
-              <Stack direction="row" spacing={1}>
-                <TextField
-                  fullWidth
-                  type="password"
-                  label="Upload key"
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                  autoComplete="off"
-                />
-                <Button
-                  disabled={busy || !key.trim()}
-                  onClick={() =>
-                    act(async () => {
-                      await window.electron.luckyConnect(key);
-                      setKey('');
-                    })
-                  }
-                >
-                  Connect
-                </Button>
-              </Stack>
-            )}
+              Add set folder
+            </Button>
             {snapshot?.connected && (
               <Button
+                variant="outlined"
+                color="error"
+                size="small"
+                startIcon={<Logout fontSize="small" />}
                 disabled={busy}
                 onClick={() => act(() => window.electron.luckyDisconnect())}
               >
                 Disconnect
               </Button>
             )}
-            {!snapshot?.connected && Boolean(snapshot?.jobs.length) && (
-              <Typography variant="body2">
-                Reconnect with the original key to resume this queue.
-              </Typography>
-            )}
-            {snapshot?.connected && !snapshot.enabled && (
-              <Alert severity="warning">
-                Uploads paused. Resume in Settings → Lucky Stats.
-              </Alert>
-            )}
-            <Typography variant="body2">
-              Use Copy or Report with “Also copy” enabled. Keep the app open for
-              transfers.
-            </Typography>
-            <Button
-              disabled={busy || !snapshot?.connected}
-              onClick={() => act(() => window.electron.luckyAddFolder())}
+          </Stack>
+        </Stack>
+
+        {(error || snapshot?.error) && (
+          <Alert severity="error">{error || snapshot?.error}</Alert>
+        )}
+
+        {/* Account & Auto-upload bar */}
+        {snapshot?.connected && (
+          <Paper variant="outlined" sx={{ px: 2.5, py: 1.75, borderRadius: '14px' }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              justifyContent="space-between"
             >
-              Add existing set folder
-            </Button>
-            {!snapshot?.jobs.length && (
-              <Typography color="text.secondary">
-                Copied sets will appear here.
-              </Typography>
-            )}
-            {Array.from(new Set(snapshot?.jobs.map((j) => j.tournament))).map(
-              (tournament) => {
-                const jobs = snapshot!.jobs.filter(
-                  (j) => j.tournament === tournament,
-                );
-                const batch = snapshot!.batches.find(
-                  (b) => b.tournament === tournament,
-                );
-                const waiting = jobs.some(
-                  (j) =>
-                    !['staged', 'superseded', 'cancelled'].includes(j.status),
-                );
-                return (
-                  <Box
-                    key={tournament}
-                    sx={{
-                      border: 1,
-                      borderColor: 'divider',
-                      borderRadius: 1,
-                      p: 2,
-                    }}
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Chip
+                  size="small"
+                  label={
+                    snapshot.enabled
+                      ? 'Automatic uploads on'
+                      : 'Uploads paused'
+                  }
+                  color={snapshot.enabled ? 'success' : 'warning'}
+                  variant="outlined"
+                />
+                <Typography variant="body2" color="text.secondary">
+                  {snapshot.enabled
+                    ? 'Sets queue when captured or copied.'
+                    : 'Current transfer finishes; new sets are not queued.'}
+                </Typography>
+              </Stack>
+              <FormControlLabel
+                sx={{ m: 0, flexShrink: 0 }}
+                label="Automatic uploads"
+                control={
+                  <Switch
+                    checked={Boolean(snapshot.enabled)}
+                    disabled={busy}
+                    onChange={(_, enabled) =>
+                      act(() => window.electron.luckyEnable(enabled))
+                    }
+                  />
+                }
+              />
+            </Stack>
+          </Paper>
+        )}
+
+        {tournaments.length === 0 ? (
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 5,
+              borderRadius: '16px',
+              textAlign: 'center',
+              borderStyle: 'dashed',
+              borderColor: 'rgba(255,255,255,0.12)',
+            }}
+          >
+            <CloudUpload
+              sx={{ fontSize: 36, color: 'text.secondary', mb: 1.5 }}
+            />
+            <Typography variant="subtitle1">No tournament uploads yet</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              Captured stream sets and copied sets appear here automatically.
+            </Typography>
+          </Paper>
+        ) : (
+          tournaments.map((tournament) => {
+            const jobs = snapshot!.jobs.filter(
+              (j) => j.tournament === tournament,
+            );
+            const batch = snapshot!.batches.find(
+              (b) => b.tournament === tournament,
+            );
+            const waiting = jobs.some(
+              (j) => !['staged', 'superseded', 'cancelled'].includes(j.status),
+            );
+            return (
+              <Paper
+                key={tournament}
+                variant="outlined"
+                sx={{ p: 2.5, borderRadius: '16px' }}
+              >
+                <Stack spacing={2}>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1.5}
+                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    justifyContent="space-between"
                   >
-                    <Stack spacing={1}>
-                      <Typography variant="h6">
-                        {tournament.replace(/^tournament\//, '')}
-                      </Typography>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography variant="h6" noWrap>
+                          {tournament.replace(/^tournament\//, '')}
+                        </Typography>
+                        {batch && (
+                          <Chip
+                            size="small"
+                            label={
+                              !batch.finalized
+                                ? 'Collecting'
+                                : batch.progress?.finalizedBy === 'automatic'
+                                ? 'Finished automatically'
+                                : 'Finished'
+                            }
+                            color={batch.finalized ? 'success' : 'default'}
+                            variant="outlined"
+                          />
+                        )}
+                      </Stack>
                       {batch?.progress && (
-                        <Stack spacing={1}>
-                          <Typography>
-                            <strong>
-                              {batch.progress.totalUploadedSets} sets uploaded
-                            </strong>{' '}
-                            · {batch.progress.inFlightUploads} uploads in
-                            progress
-                          </Typography>
-                          <Typography>
-                            {!batch.finalized && 'Collecting sets'}
-                            {batch.finalized &&
-                              batch.progress.finalizedBy === 'automatic' &&
-                              'Finished automatically'}
-                            {batch.finalized &&
-                              batch.progress.finalizedBy !== 'automatic' &&
-                              'Finished'}
-                          </Typography>
-                          {batch.progress.contributions?.map((contribution) => (
-                            <Typography
-                              variant="body2"
-                              key={contribution.keyPrefix}
-                            >
-                              <code>{contribution.keyPrefix}…</code> ·{' '}
-                              {contribution.uploadedSets}{' '}
-                              {contribution.uploadedSets === 1 ? 'set' : 'sets'}
-                            </Typography>
-                          ))}
-                          {!batch.finalized && (
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mt: 0.25 }}
+                        >
+                          {batch.progress.totalUploadedSets}{' '}
+                          {batch.progress.totalUploadedSets === 1
+                            ? 'set'
+                            : 'sets'}{' '}
+                          uploaded
+                          {batch.progress.inFlightUploads > 0
+                            ? ` · ${batch.progress.inFlightUploads} in progress`
+                            : ''}
+                          {!batch.finalized
+                            ? ` · Auto-finishes after ${batch.progress.autoFinishIdleHours}h idle`
+                            : ''}
+                        </Typography>
+                      )}
+                    </Box>
+
+                    {batch && !batch.finalized && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        startIcon={<CheckCircleOutline fontSize="small" />}
+                        disabled={
+                          busy ||
+                          waiting ||
+                          batch.finishing ||
+                          batch.reopening ||
+                          Boolean(batch.progress?.inFlightUploads)
+                        }
+                        onClick={() => setConfirm(batch.id)}
+                      >
+                        {batch.finishing
+                          ? 'Finishing…'
+                          : 'Finish tournament'}
+                      </Button>
+                    )}
+                    {batch?.finalized && (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        disabled={busy || batch.finishing || batch.reopening}
+                        onClick={() => setReopen(batch.id)}
+                      >
+                        {batch.reopening ? 'Reopening…' : 'Reopen uploads'}
+                      </Button>
+                    )}
+                  </Stack>
+
+                  {batch?.error && <Alert severity="error">{batch.error}</Alert>}
+
+                  {batch?.progress?.imports.map((run) => (
+                    <Box
+                      key={run.importRunId}
+                      sx={{
+                        p: 1.75,
+                        borderRadius: '10px',
+                        bgcolor: '#0a0c12',
+                        border: '1px solid rgba(255,255,255,0.06)',
+                      }}
+                    >
+                      <Stack spacing={1.25}>
+                        <Box>
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            sx={{ mb: 0.5 }}
+                          >
                             <Typography variant="body2">
-                              Auto-finishes after{' '}
-                              {batch.progress.autoFinishIdleHours} hours without
-                              upload activity once Lucky Stats has complete
-                              tournament standings.
+                              Import: {run.import.phase.replace(/_/g, ' ')}
                             </Typography>
-                          )}
-                        </Stack>
-                      )}
-                      {jobs.map((job) => (
-                        <Box key={job.id} sx={{ py: 1 }}>
-                          <Typography>
-                            Set {job.setId} ·{' '}
-                            {job.status === 'staged' &&
-                            (batch?.finalized ||
-                              batch?.progress?.sets?.some(
-                                (set) =>
-                                  set.uploadId === job.uploadId &&
-                                  set.status === 'queued',
-                              ))
-                              ? 'Uploaded · submitted for processing'
-                              : labels[job.status]}
-                          </Typography>
-                          {job.status === 'uploading' && (
-                            <>
-                              <LinearProgress
-                                variant="determinate"
-                                value={Math.min(
-                                  100,
-                                  (job.sentBytes /
-                                    job.files.reduce(
-                                      (sum, f) => sum + f.size,
-                                      0,
-                                    )) *
-                                    100,
-                                )}
-                              />
-                              <Typography variant="caption">
-                                {(job.sentBytes / 1024 / 1024).toFixed(1)} MiB
-                                sent
-                              </Typography>
-                            </>
-                          )}
-                          {job.error && (
-                            <Alert
-                              severity={
-                                job.status === 'pending' ? 'warning' : 'error'
-                              }
-                            >
-                              {job.error}
-                            </Alert>
-                          )}
-                          {['pending', 'blocked'].includes(job.status) && (
-                            <Button
-                              disabled={busy}
-                              onClick={() => setDiscard(job.id)}
-                            >
-                              Discard pending upload
-                            </Button>
-                          )}
-                          {job.status === 'blocked' && (
-                            <Button
-                              disabled={busy}
-                              onClick={() =>
-                                act(() => window.electron.luckyRetry(job.id))
-                              }
-                            >
-                              Retry set {job.setId}
-                            </Button>
-                          )}
-                        </Box>
-                      ))}
-                      {batch?.error && (
-                        <Alert severity="error">{batch.error}</Alert>
-                      )}
-                      {batch && !batch.finalized && (
-                        <Button
-                          variant="contained"
-                          disabled={
-                            busy ||
-                            waiting ||
-                            batch.finishing ||
-                            batch.reopening ||
-                            Boolean(batch.progress?.inFlightUploads)
-                          }
-                          onClick={() => setConfirm(batch.id)}
-                        >
-                          {batch.finishing
-                            ? 'Confirming tournament finish…'
-                            : 'Finish tournament'}
-                        </Button>
-                      )}
-                      {batch?.finalized && (
-                        <Button
-                          disabled={busy || batch.finishing || batch.reopening}
-                          onClick={() => setReopen(batch.id)}
-                        >
-                          {batch.reopening ? 'Reopening…' : 'Reopen uploads'}
-                        </Button>
-                      )}
-                      {batch?.progress?.imports.map((run) => (
-                        <Box key={run.importRunId}>
-                          <Typography>
-                            Import: {run.import.phase.replace(/_/g, ' ')} ·{' '}
-                            {run.import.importedSets} sets ·{' '}
-                            {run.import.importedGames} games
-                          </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {run.import.importedSets} sets ·{' '}
+                              {run.import.importedGames} games
+                            </Typography>
+                          </Stack>
                           {run.import.percent !== null && (
                             <LinearProgress
                               aria-label="Import progress"
                               variant="determinate"
                               value={run.import.percent}
+                              sx={{ borderRadius: 2 }}
                             />
                           )}
-                          <Typography>
-                            Advanced analytics:{' '}
-                            {analyticsLabels[run.analytics.state] || 'Unknown'}{' '}
-                            · {run.analytics.readySets}/
-                            {run.analytics.totalSets} sets
-                          </Typography>
+                        </Box>
+                        <Box>
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            sx={{ mb: 0.5 }}
+                          >
+                            <Typography variant="body2">
+                              Advanced analytics:{' '}
+                              {analyticsLabels[run.analytics.state] ||
+                                'Unknown'}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {run.analytics.readySets}/{run.analytics.totalSets}{' '}
+                              sets
+                            </Typography>
+                          </Stack>
                           {run.analytics.percent !== null && (
                             <LinearProgress
                               aria-label="Advanced analytics progress"
                               variant="determinate"
                               value={run.analytics.percent}
+                              sx={{ borderRadius: 2 }}
                             />
                           )}
-                          {run.skipped.length > 0 && (
-                            <Alert severity="warning">
-                              {run.skipped.length} set groups could not be
-                              imported. Check the tournament on Lucky Stats.
-                            </Alert>
-                          )}
                         </Box>
-                      ))}
-                    </Stack>
-                  </Box>
-                );
-              },
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpen(false)}>Close</Button>
-        </DialogActions>
-      </Dialog>
+                        {run.skipped.length > 0 && (
+                          <Alert severity="warning">
+                            {run.skipped.length} set groups could not be
+                            imported. Check the tournament on Lucky Stats.
+                          </Alert>
+                        )}
+                      </Stack>
+                    </Box>
+                  ))}
+
+                  <Divider />
+
+                  <Stack spacing={1}>
+                    {jobs.map((job) => {
+                      const totalBytes = job.files.reduce(
+                        (sum, f) => sum + f.size,
+                        0,
+                      );
+                      const statusText =
+                        job.status === 'staged' &&
+                        (batch?.finalized ||
+                          batch?.progress?.sets?.some(
+                            (set) =>
+                              set.uploadId === job.uploadId &&
+                              set.status === 'queued',
+                          ))
+                          ? 'Submitted'
+                          : labels[job.status];
+                      return (
+                        <Box
+                          key={job.id}
+                          sx={{
+                            px: 1.5,
+                            py: 1.25,
+                            borderRadius: '10px',
+                            bgcolor: '#0a0c12',
+                            border: '1px solid rgba(255,255,255,0.06)',
+                          }}
+                        >
+                          <Stack spacing={1}>
+                            <Stack
+                              direction="row"
+                              alignItems="center"
+                              justifyContent="space-between"
+                              spacing={1}
+                              flexWrap="wrap"
+                              useFlexGap
+                            >
+                              <Stack
+                                direction="row"
+                                spacing={1}
+                                alignItems="center"
+                              >
+                                <Typography variant="body2" fontWeight={600}>
+                                  Set {job.setId}
+                                </Typography>
+                                <Chip
+                                  size="small"
+                                  label={statusText}
+                                  color={
+                                    job.status === 'blocked'
+                                      ? 'error'
+                                      : job.status === 'staged'
+                                      ? 'success'
+                                      : job.status === 'uploading'
+                                      ? 'info'
+                                      : 'default'
+                                  }
+                                  variant="outlined"
+                                />
+                              </Stack>
+                              <Stack direction="row" spacing={1}>
+                                {job.status === 'blocked' && (
+                                  <Button
+                                    size="small"
+                                    variant="contained"
+                                    startIcon={<Refresh fontSize="small" />}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      act(() =>
+                                        window.electron.luckyRetry(job.id),
+                                      )
+                                    }
+                                  >
+                                    Retry
+                                  </Button>
+                                )}
+                                {['pending', 'blocked'].includes(
+                                  job.status,
+                                ) && (
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="error"
+                                    disabled={busy}
+                                    onClick={() => setDiscard(job.id)}
+                                  >
+                                    Discard
+                                  </Button>
+                                )}
+                              </Stack>
+                            </Stack>
+                            {job.status === 'uploading' && totalBytes > 0 && (
+                              <Box>
+                                <LinearProgress
+                                  variant="determinate"
+                                  value={Math.min(
+                                    100,
+                                    (job.sentBytes / totalBytes) * 100,
+                                  )}
+                                  sx={{ borderRadius: 2 }}
+                                />
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                >
+                                  {(job.sentBytes / 1024 / 1024).toFixed(1)} MiB
+                                  sent
+                                </Typography>
+                              </Box>
+                            )}
+                            {job.error && (
+                              <Alert
+                                severity={
+                                  job.status === 'pending' ? 'warning' : 'error'
+                                }
+                              >
+                                {job.error}
+                              </Alert>
+                            )}
+                          </Stack>
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                </Stack>
+              </Paper>
+            );
+          })
+        )}
+      </Stack>
+
       <Dialog open={Boolean(discard)} onClose={() => setDiscard(undefined)}>
         <DialogTitle>Discard pending upload?</DialogTitle>
         <DialogContent>
-          This removes the queued copy from this app. Your original files remain
-          available to copy again.
+          Removes the queued copy from this app. Original files stay on disk.
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDiscard(undefined)}>Keep upload</Button>
+          <Button onClick={() => setDiscard(undefined)}>Keep</Button>
           <Button
+            color="error"
+            variant="contained"
             disabled={busy}
             onClick={() => {
               const id = discard!;
@@ -444,16 +515,17 @@ export default function LuckyStats({
           </Button>
         </DialogActions>
       </Dialog>
+
       <Dialog open={Boolean(reopen)} onClose={() => setReopen(undefined)}>
         <DialogTitle>Reopen tournament uploads?</DialogTitle>
         <DialogContent>
-          All authorized contributors can add sets and corrections again.
-          Processing already started will continue. The inactivity timer
-          restarts.
+          Contributors can upload more sets and corrections again. Already
+          started processing continues.
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setReopen(undefined)}>Keep finished</Button>
+          <Button onClick={() => setReopen(undefined)}>Cancel</Button>
           <Button
+            variant="contained"
             disabled={busy}
             onClick={() => {
               const id = reopen!;
@@ -465,17 +537,17 @@ export default function LuckyStats({
           </Button>
         </DialogActions>
       </Dialog>
+
       <Dialog open={Boolean(confirm)} onClose={() => setConfirm(undefined)}>
         <DialogTitle>Finish tournament uploads?</DialogTitle>
         <DialogContent>
-          Confirm every laptop has finished uploading. This submits the latest
-          uploaded sets from all contributors. Files still queued on another
-          laptop are not included. You can reopen uploads to add more sets
-          afterward.
+          Submits all uploaded sets from every contributor for processing. Sets
+          still queued on other laptops are not included.
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirm(undefined)}>Keep uploading</Button>
           <Button
+            variant="contained"
             disabled={busy}
             onClick={() => {
               const id = confirm!;
@@ -487,6 +559,6 @@ export default function LuckyStats({
           </Button>
         </DialogActions>
       </Dialog>
-    </>
+    </Box>
   );
 }

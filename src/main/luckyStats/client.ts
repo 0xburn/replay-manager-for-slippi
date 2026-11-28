@@ -33,7 +33,7 @@ export class LuckyClient {
         method: method || 'GET',
         headers: {
           Authorization: `Bearer ${this.key()}`,
-          'X-App-Id': 'replay-reporter',
+          'X-App-Id': 'lucky-stats-companion',
           'Content-Type': 'application/json',
           ...(this.parryKey() ? { 'X-Parry-API-Key': this.parryKey() } : {}),
           ...(idempotency ? { 'Idempotency-Key': idempotency } : {}),
@@ -44,7 +44,9 @@ export class LuckyClient {
       });
     } catch {
       throw new LuckyError(
-        'Could not reach Lucky Stats. Retrying automatically.',
+        route === 'companion/startgg'
+          ? 'Could not confirm the Start.gg request. Refresh the tournament before trying again.'
+          : 'Could not reach Lucky Stats. Retrying automatically.',
         true,
       );
     }
@@ -61,6 +63,26 @@ export class LuckyClient {
         Math.max(0, (Date.parse(header || '') - Date.now()) / 1000) ||
         0;
       const messages: Record<string, string> = {
+        not_supporter:
+          'Stream overlays require Premium. Manage your plan in Lucky Stats.',
+        overlay_session_expired:
+          'This overlay session expired. Reopen Overlays to start a new session.',
+        overlay_service_unavailable:
+          'Overlays are temporarily unavailable. Try again.',
+        invalid_design: 'Check the design name and dimensions, then try again.',
+        design_not_found: 'This design is no longer available.',
+        account_connection_required: 'Reconnect your Lucky Stats account.',
+
+        startgg_connection_required:
+          'Connect or reconnect Start.gg in your Lucky Stats account settings, then try again.',
+        startgg_unavailable:
+          'Could not reach your Start.gg connection. Try again.',
+        startgg_rate_limited: 'Start.gg is busy. Wait a minute and try again.',
+        startgg_request_failed:
+          'Start.gg could not complete the request. Refresh the tournament before trying again.',
+        invalid_credentials:
+          'Your Lucky Stats connection expired. Log in again.',
+
         tournament_finalized:
           'Uploads are finished. Reopen uploads to add this set.',
         collection_changed:

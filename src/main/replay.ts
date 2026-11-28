@@ -267,7 +267,7 @@ export async function getReplaysInDir(dir: string): Promise<{
           // Player Placements added in 3.13.0
           return {
             fileName,
-            invalidReason: 'Replay version too old. Update Slippi Nintendont.',
+            invalidReason: 'Game data version too old. Update your console setup.',
           };
         }
 
@@ -695,7 +695,7 @@ export async function writeReplays(
     );
   }
   if (replays.some((replay) => replay.lastFrame < -123)) {
-    throw new Error(`cannot copy incomplete replays`);
+    throw new Error(`Cannot copy incomplete game data.`);
   }
 
   const replayBuffers: ReplayBuffer[] = [];

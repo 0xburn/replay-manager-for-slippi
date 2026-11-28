@@ -26,7 +26,7 @@ import { createWriteStream } from 'fs';
 import yauzl from 'yauzl-promise';
 import { pipeline } from 'stream/promises';
 import { contextSetId, contextTournament } from './luckyStats/context';
-import { initLuckyStats, luckyEnabled, enqueueLuckySet } from './luckyStats';
+import { initLuckyStats, luckyEnabled, enqueueLuckySet, luckyConnected, luckyConnectionStatus } from './luckyStats';
 import { detectUsb, MountData } from './detectUsb';
 import {
   Context,
@@ -349,7 +349,7 @@ export default function setupIPCs(
   ipcMain.removeHandler('getReplaysDir');
   ipcMain.handle('getReplaysDir', () => {
     if (undoSrcFullPath) {
-      return undoDstFullPath;
+      return { replaysDir: undoDstFullPath, isUsb: false };
     }
 
     const replayDir =
@@ -488,7 +488,7 @@ export default function setupIPCs(
       await Promise.all(
         slpFilenames.map(async (filename) => {
           const srcPath = path.join(currentDir, filename);
-          const dstDir = usedFilenamesMap.has(fullPath)
+          const dstDir = usedFilenamesMap.has(filename)
             ? path.join(fullPath, 'used')
             : path.join(fullPath, 'unused');
           await mkdir(dstDir, { recursive: true });
@@ -831,18 +831,8 @@ export default function setupIPCs(
   ipcMain.removeHandler('stopBroadcastingHost');
   ipcMain.handle('stopBroadcastingHost', stopBroadcasting);
 
-  let sggApiKey = store.has('sggApiKey')
-    ? (store.get('sggApiKey') as string)
-    : '';
-
-  ipcMain.removeHandler('getStartggKey');
-  ipcMain.handle('getStartggKey', () => sggApiKey);
-
-  ipcMain.removeHandler('setStartggKey');
-  ipcMain.handle('setStartggKey', (event, newSggApiKey: string) => {
-    store.set('sggApiKey', newSggApiKey);
-    sggApiKey = newSggApiKey;
-  });
+  // Legacy helper parameter is an opaque session marker, never a Start.gg token.
+  const startggSession = 'lucky-stats-account';
 
   ipcMain.removeHandler('getCurrentTournament');
   ipcMain.handle('getCurrentTournament', getCurrentTournament);
@@ -888,11 +878,11 @@ export default function setupIPCs(
   ipcMain.handle(
     'getStartggTournament',
     async (event, slugOrShort: string, recursive: boolean) => {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
-      await getTournament(sggApiKey, slugOrShort, recursive);
+      await getTournament(startggSession, slugOrShort, recursive);
       mainWindow.webContents.send('tournament', {
         selectedSet: getSelectedSet(),
         startggTournament: getCurrentTournament(),
@@ -902,11 +892,11 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('getEvent');
   ipcMain.handle('getEvent', async (ev, id: number) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
-    await getEvent(sggApiKey, id, false);
+    await getEvent(startggSession, id, false);
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -915,11 +905,11 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('getPhase');
   ipcMain.handle('getPhase', async (event, id: number) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
-    await getPhase(sggApiKey, id, false);
+    await getPhase(startggSession, id, false);
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -928,11 +918,11 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('getPhaseGroup');
   ipcMain.handle('getPhaseGroup', async (event, id: number) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
-    await getPhaseGroup(sggApiKey, id);
+    await getPhaseGroup(startggSession, id);
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -960,20 +950,20 @@ export default function setupIPCs(
   ipcMain.handle(
     'assignStream',
     async (event, originalSet: Set, streamId: number) => {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
       try {
-        await assignStream(sggApiKey, originalSet.id, streamId);
+        await assignStream(startggSession, originalSet.id, streamId);
       } catch (e: unknown) {
         if (
           e instanceof Error &&
           e.message.startsWith('An unknown error has occurred')
         ) {
-          const realSetId = await getRealSetId(sggApiKey, originalSet);
+          const realSetId = await getRealSetId(startggSession, originalSet);
           if (realSetId) {
-            await assignStream(sggApiKey, realSetId, streamId);
+            await assignStream(startggSession, realSetId, streamId);
           } else {
             throw e;
           }
@@ -981,7 +971,7 @@ export default function setupIPCs(
           throw e;
         }
       }
-      await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+      await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
       mainWindow.webContents.send('tournament', {
         selectedSet: getSelectedSet(),
         startggTournament: getCurrentTournament(),
@@ -993,20 +983,20 @@ export default function setupIPCs(
   ipcMain.handle(
     'assignStation',
     async (event, originalSet: Set, stationId: number) => {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
       try {
-        await assignStation(sggApiKey, originalSet.id, stationId);
+        await assignStation(startggSession, originalSet.id, stationId);
       } catch (e: unknown) {
         if (
           e instanceof Error &&
           e.message.startsWith('An unknown error has occurred')
         ) {
-          const realSetId = await getRealSetId(sggApiKey, originalSet);
+          const realSetId = await getRealSetId(startggSession, originalSet);
           if (realSetId) {
-            await assignStation(sggApiKey, realSetId, stationId);
+            await assignStation(startggSession, realSetId, stationId);
           } else {
             throw e;
           }
@@ -1014,7 +1004,7 @@ export default function setupIPCs(
           throw e;
         }
       }
-      await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+      await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
       mainWindow.webContents.send('tournament', {
         selectedSet: getSelectedSet(),
         startggTournament: getCurrentTournament(),
@@ -1024,12 +1014,12 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('resetSet');
   ipcMain.handle('resetSet', async (event, setId: number) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
-    await resetSet(sggApiKey, setId);
-    await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+    await resetSet(startggSession, setId);
+    await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -1038,20 +1028,20 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('callSet');
   ipcMain.handle('callSet', async (event, originalSet: Set) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
     try {
-      await callSet(sggApiKey, originalSet.id);
+      await callSet(startggSession, originalSet.id);
     } catch (e: unknown) {
       if (
         e instanceof Error &&
         e.message.startsWith('Set not found for id: preview')
       ) {
-        const realSetId = await getRealSetId(sggApiKey, originalSet);
+        const realSetId = await getRealSetId(startggSession, originalSet);
         if (realSetId) {
-          await callSet(sggApiKey, realSetId);
+          await callSet(startggSession, realSetId);
         } else {
           throw e;
         }
@@ -1059,7 +1049,7 @@ export default function setupIPCs(
         throw e;
       }
     }
-    await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+    await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -1068,20 +1058,20 @@ export default function setupIPCs(
 
   ipcMain.removeHandler('startSet');
   ipcMain.handle('startSet', async (event, originalSet: Set) => {
-    if (!sggApiKey) {
-      throw new Error('Please set start.gg API key');
+    if (!(await luckyConnected())) {
+      throw new Error('Log in with Lucky Stats to continue.');
     }
 
     try {
-      await startSet(sggApiKey, originalSet.id);
+      await startSet(startggSession, originalSet.id);
     } catch (e: unknown) {
       if (
         e instanceof Error &&
         e.message.startsWith('Set not found for id: preview')
       ) {
-        const realSetId = await getRealSetId(sggApiKey, originalSet);
+        const realSetId = await getRealSetId(startggSession, originalSet);
         if (realSetId) {
-          await startSet(sggApiKey, realSetId);
+          await startSet(startggSession, realSetId);
         } else {
           throw e;
         }
@@ -1089,7 +1079,7 @@ export default function setupIPCs(
         throw e;
       }
     }
-    await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+    await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
     mainWindow.webContents.send('tournament', {
       selectedSet: getSelectedSet(),
       startggTournament: getCurrentTournament(),
@@ -1104,14 +1094,14 @@ export default function setupIPCs(
       set: StartggSet,
       originalSet: Set,
     ): Promise<Set | undefined> => {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
       let updatedSet: Set | undefined;
       try {
         updatedSet = await reportSet(
-          sggApiKey,
+          startggSession,
           set,
           assertInteger(selectedPhaseGroupId),
         );
@@ -1119,15 +1109,15 @@ export default function setupIPCs(
         if (e instanceof Error) {
           if (e.message === 'Cannot report completed set via API.') {
             if (set.gameData.length > 0) {
-              updatedSet = await updateSet(sggApiKey, set);
+              updatedSet = await updateSet(startggSession, set);
             }
           } else if (e.message.startsWith('Set not found for id: preview')) {
-            const realSetId = await getRealSetId(sggApiKey, originalSet);
+            const realSetId = await getRealSetId(startggSession, originalSet);
             if (realSetId) {
               set.setId = realSetId;
               try {
                 updatedSet = await reportSet(
-                  sggApiKey,
+                  startggSession,
                   set,
                   assertInteger(selectedPhaseGroupId),
                 );
@@ -1137,7 +1127,7 @@ export default function setupIPCs(
                   e2.message === 'Cannot report completed set via API.'
                 ) {
                   if (set.gameData.length > 0) {
-                    updatedSet = await updateSet(sggApiKey, set);
+                    updatedSet = await updateSet(startggSession, set);
                   }
                 } else {
                   throw e2;
@@ -1154,7 +1144,7 @@ export default function setupIPCs(
         }
       }
       const updatedPhaseGroup = await getPhaseGroup(
-        sggApiKey,
+        startggSession,
         assertInteger(selectedPhaseGroupId),
       );
       mainWindow.webContents.send('tournament', {
@@ -1175,12 +1165,12 @@ export default function setupIPCs(
   ipcMain.handle(
     'updateSet',
     async (event, set: StartggSet): Promise<Set | undefined> => {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
-      const updatedSet = await updateSet(sggApiKey, set);
-      await getPhaseGroup(sggApiKey, assertInteger(selectedPhaseGroupId));
+      const updatedSet = await updateSet(startggSession, set);
+      await getPhaseGroup(startggSession, assertInteger(selectedPhaseGroupId));
       mainWindow.webContents.send('tournament', {
         selectedSet: getSelectedSet(),
         startggTournament: getCurrentTournament(),
@@ -1192,11 +1182,11 @@ export default function setupIPCs(
   ipcMain.removeHandler('getPoolsByWave');
   ipcMain.handle('getPoolsByWave', async () => {
     if (mode === Mode.STARTGG) {
-      if (!sggApiKey) {
-        throw new Error('Please set start.gg API key');
+      if (!(await luckyConnected())) {
+        throw new Error('Log in with Lucky Stats to continue.');
       }
 
-      return getPoolsByWave(sggApiKey);
+      return getPoolsByWave(startggSession);
     }
     if (mode === Mode.OFFLINE_MODE) {
       return getOfflineModePoolsByWave();
@@ -1412,7 +1402,9 @@ export default function setupIPCs(
   ipcMain.removeHandler('getTournaments');
   ipcMain.handle('getTournaments', async () => {
     if (mode === Mode.STARTGG) {
-      return sggApiKey ? getTournaments(sggApiKey) : [];
+      if (!(await luckyConnected())) return [];
+      const connection = await luckyConnectionStatus();
+      return connection.startgg.connected ? getTournaments(startggSession) : [];
     }
     if (mode === Mode.PARRYGG) {
       return parryggApiKey ? getParryggTournaments(parryggApiKey) : [];
@@ -1643,7 +1635,7 @@ export default function setupIPCs(
 
   let guidedMode = store.has('guidedMode')
     ? (store.get('guidedMode') as boolean)
-    : true;
+    : false;
   ipcMain.removeHandler('getGuidedMode');
   ipcMain.handle('getGuidedMode', () => guidedMode);
 
@@ -1677,34 +1669,12 @@ export default function setupIPCs(
   ipcMain.handle('getVersion', () => app.getVersion());
 
   ipcMain.removeHandler('getLatestVersion');
-  ipcMain.handle('getLatestVersion', async () => {
-    try {
-      const response = await fetch(
-        'https://api.github.com/repos/jmlee337/replay-manager-for-slippi/releases/latest',
-      );
-      const json = await response.json();
-      const latestVersion = json.tag_name;
-      if (typeof latestVersion !== 'string') {
-        return '';
-      }
-      return latestVersion;
-    } catch (e: unknown) {
-      let msg = '***You may not be connected to the internet***';
-      if (e instanceof Error) {
-        msg = `${msg}: ${e.message}`;
-      }
-      throw new Error(msg);
-    }
-  });
-
+  // This app has its own release channel. Never redirect users to an upstream installer.
+  ipcMain.handle('getLatestVersion', async () => '');
   ipcMain.removeHandler('update');
-  ipcMain.handle('update', async () => {
-    await shell.openExternal(
-      'https://github.com/jmlee337/replay-manager-for-slippi/releases/latest',
-    );
-    app.quit();
-  });
+  ipcMain.handle('update', async () => {});
 
+  ipcMain.removeAllListeners('sendEnforcerResults');
   ipcMain.on(
     'sendEnforcerResults',
     (
@@ -1729,6 +1699,7 @@ export default function setupIPCs(
       );
     },
   );
+  ipcMain.removeAllListeners('sendEnforcerError');
   ipcMain.on(
     'sendEnforcerError',
     (event, reason: any, enforcerReplayLoadCount: number) => {
@@ -1745,6 +1716,7 @@ export default function setupIPCs(
     },
   );
 
+  ipcMain.removeAllListeners('openEntrantsWindow');
   ipcMain.on('openEntrantsWindow', () => {
     if (entrantsWindow) {
       entrantsWindow.moveTop();

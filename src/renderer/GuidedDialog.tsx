@@ -3,6 +3,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogActions,
   DialogTitle,
   Stack,
 } from '@mui/material';
@@ -20,6 +21,7 @@ import { OfflineModeConnectionDialogContent } from './OfflineModeConnection';
 
 export default function GuidedDialog({
   open,
+  onClose,
   mode,
   gettingAdminedTournaments,
   adminedTournaments,
@@ -40,6 +42,7 @@ export default function GuidedDialog({
   setBackdropOpen,
 }: {
   open: boolean;
+  onClose: () => void;
   mode: Mode;
   gettingAdminedTournaments: boolean;
   adminedTournaments: AdminedTournament[];
@@ -131,7 +134,7 @@ export default function GuidedDialog({
             </>
           )}
       </Stack>
-      <Dialog open={open} style={{ marginBottom: '55px' }}>
+      <Dialog open={open} onClose={onClose}>
         {!tournamentSet && mode === Mode.STARTGG && (
           <StartggTournamentForm
             gettingAdminedTournaments={gettingAdminedTournaments}
@@ -185,6 +188,9 @@ export default function GuidedDialog({
             </DialogContent>
           </>
         )}
+        <DialogActions>
+          <Button onClick={onClose}>Close</Button>
+        </DialogActions>
       </Dialog>
     </>
   );

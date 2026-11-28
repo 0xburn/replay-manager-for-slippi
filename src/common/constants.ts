@@ -298,7 +298,7 @@ export const parryggCharacterColors = new Map<number, (string | null)[]>([
 ]);
 
 export const frameMsDivisor = 0.05994;
-export const highlightColor = '#ffee58';
+export const highlightColor = '#38512b';
 
 export const calledColor = '#f9a825';
-export const startedColor = '#0d8225';
+export const startedColor = '#34d399';

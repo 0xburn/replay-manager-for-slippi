@@ -30,42 +30,34 @@ export default function LuckyStatsUploadSettings() {
     };
   }, []);
   return (
-    <Stack spacing={1} sx={{ mb: 3 }}>
-      <Typography variant="h6">Lucky Stats</Typography>
+    <Stack spacing={1}>
+      <Typography variant="subtitle1">Automatic uploads</Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {snapshot?.connected ? (
-        <>
-          <FormControlLabel
-            label="Pause Lucky Stats uploads"
-            control={
-              <Switch
-                checked={!snapshot.enabled}
-                disabled={busy}
-                onChange={async (_, paused) => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    await window.electron.luckyEnable(!paused);
-                    setSnapshot(await window.electron.luckyStatus());
-                  } catch {
-                    setError('Could not update upload settings.');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              />
-            }
-          />
-          <Typography variant="body2">
-            Pausing lets the current transfer finish and holds queued uploads.
-            Sets copied while paused are not queued; copy them again or add
-            their folders after resuming.
-          </Typography>
-        </>
+        <FormControlLabel
+          label="Pause automatic uploads"
+          control={
+            <Switch
+              checked={!snapshot.enabled}
+              disabled={busy}
+              onChange={async (_, paused) => {
+                setBusy(true);
+                setError('');
+                try {
+                  await window.electron.luckyEnable(!paused);
+                  setSnapshot(await window.electron.luckyStatus());
+                } catch {
+                  setError('Could not update upload settings.');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          }
+        />
       ) : (
-        <Typography variant="body2">
-          Connect an upload key in Lucky Stats to upload copied sets
-          automatically.
+        <Typography variant="body2" color="text.secondary">
+          Log in to upload sets automatically.
         </Typography>
       )}
     </Stack>

@@ -2,7 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
-export const LOGIN_SCOPE = 'game-data:upload game-data:status';
+export const LOGIN_SCOPE =
+  'game-data:upload game-data:status live:stream startgg:manage';
 const CALLBACK = '/lucky-stats/callback';
 type Phase =
   | 'idle'
@@ -82,7 +83,7 @@ export default class LuckyLogin {
             },
             body: new URLSearchParams({
               grant_type: 'authorization_code',
-              client_id: 'replay-reporter',
+              client_id: 'lucky-stats-companion',
               redirect_uri: redirect,
               code,
               code_verifier: verifier,
@@ -174,7 +175,7 @@ export default class LuckyLogin {
       });
       res.end(
         valid
-          ? 'Return to Replay Reporter to check your connection.'
+          ? 'Return to Lucky Stats Live to check your connection.'
           : 'Invalid login callback.',
       );
       if (!valid) return;
@@ -214,7 +215,7 @@ export default class LuckyLogin {
       }, this.deps.timeoutMs ?? 300000);
       this.timer.unref();
       const params = new URLSearchParams({
-        client_id: 'replay-reporter',
+        client_id: 'lucky-stats-companion',
         response_type: 'code',
         scope: LOGIN_SCOPE,
         redirect_uri: redirect,
@@ -226,9 +227,7 @@ export default class LuckyLogin {
         `https://luckystats.gg/account/connect?${params}`,
       );
     } catch {
-      fail(
-        'Could not open browser login. Please try again or use an upload key.',
-      );
+      fail('Could not open browser login. Please try again.');
     }
   }
 }

@@ -271,7 +271,7 @@ function HostsDialog({ host }: { host: CopyHostOrClient }) {
         }}
         fullWidth
       >
-        <DialogTitle>Searching LAN for host Replay Reporter...</DialogTitle>
+        <DialogTitle>Searching LAN for a host…</DialogTitle>
         <DialogContent>
           <form
             style={{
@@ -539,7 +539,7 @@ export default function CopyControls({
             sx={
               elevateSettings
                 ? {
-                    backgroundColor: 'white',
+                    backgroundColor: '#0f1117',
                     zIndex: (theme) => theme.zIndex.modal + 1,
                   }
                 : undefined
@@ -582,7 +582,7 @@ export default function CopyControls({
               <Tooltip
                 arrow
                 placement="right"
-                title="Player tags will appear in the in-game HUD (like Slippi Broadcast/Online) depending on playback settings"
+                title="Player tags appear in the in-game HUD depending on playback settings"
               >
                 <div>
                   <LabeledCheckbox

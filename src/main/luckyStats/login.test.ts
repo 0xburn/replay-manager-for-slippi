@@ -62,7 +62,7 @@ afterEach(() => login.cancel());
 it('uses S256, a loopback listener and a one-shot exchange with no secrets in status/callback', async () => {
   await login.start();
   expect(opened.origin).toBe('https://luckystats.gg');
-  expect(opened.searchParams.get('client_id')).toBe('replay-reporter');
+  expect(opened.searchParams.get('client_id')).toBe('lucky-stats-companion');
   expect(opened.searchParams.get('code_challenge_method')).toBe('S256');
   const result = await callback();
   expect(result.status).toBe(200);

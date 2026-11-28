@@ -32,7 +32,7 @@ function focusMainWindow() {
 async function handleProtocolUrl(url: string) {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'replay-manager:') return;
+    if (parsed.protocol !== 'lucky-stats-companion:') return;
     if (parsed.hostname === 'load') {
       const paths = parsed.searchParams.get('path');
       if (paths) {
@@ -52,8 +52,8 @@ async function handleProtocolUrl(url: string) {
   }
 }
 
-if (!app.isDefaultProtocolClient('replay-manager')) {
-  app.setAsDefaultProtocolClient('replay-manager');
+if (!app.isDefaultProtocolClient('lucky-stats-companion')) {
+  app.setAsDefaultProtocolClient('lucky-stats-companion');
 }
 
 if (process.env.NODE_ENV === 'production') {
@@ -98,9 +98,10 @@ const createWindow = async () => {
     minWidth: 938,
     minHeight: 500,
     show: false,
-    width: 938,
+    width: 1200,
     height: 896,
-    icon: getAssetPath('icon.png'),
+    backgroundColor: '#08090d',
+    icon: getAssetPath('lucky-stats.png'),
     webPreferences: {
       preload: app.isPackaged
         ? path.join(__dirname, 'preload.js')
@@ -175,7 +176,7 @@ app
       app.on('second-instance', (event, argv) => {
         // protocol URL should always be last in argv
         const lastArg = argv.pop();
-        if (lastArg && lastArg.startsWith('replay-manager://')) {
+        if (lastArg && lastArg.startsWith('lucky-stats-companion://')) {
           handleProtocolUrl(lastArg);
         }
       });

@@ -1,3 +1,4 @@
+import type { Discovery } from './luckyStats/discovery';
 import { IpcRendererEvent, contextBridge, ipcRenderer } from 'electron';
 import { Tournament as ParryggTournament, MatchResult } from '@parry-gg/client';
 import {
@@ -30,6 +31,36 @@ import {
 } from '../common/types';
 
 const electronHandler = {
+  luckyOverlaySources: () => ipcRenderer.invoke('luckyOverlaySources'),
+  luckyOverlayLoad: (): Promise<any> => ipcRenderer.invoke('luckyOverlayLoad'),
+  luckyOverlayAction: (body: any): Promise<any> =>
+    ipcRenderer.invoke('luckyOverlayAction', body),
+  luckyOverlayOpen: (url: string): Promise<void> =>
+    ipcRenderer.invoke('luckyOverlayOpen', url),
+  luckyDiscover: (): Promise<Discovery> => ipcRenderer.invoke('luckyDiscover'),
+  luckyConnection: (): Promise<{
+    startgg: { available: boolean; connected: boolean; handle: string | null };
+    accountUrl: string;
+  }> => ipcRenderer.invoke('luckyConnection'),
+  luckyOpenAccount: (): Promise<void> => ipcRenderer.invoke('luckyOpenAccount'),
+  luckyOpenLiveOverlay: (): Promise<void> =>
+    ipcRenderer.invoke('luckyOpenLiveOverlay'),
+  luckyLiveStatus: () => ipcRenderer.invoke('luckyLiveStatus'),
+  luckyLiveStart: (folder: string) =>
+    ipcRenderer.invoke('luckyLiveStart', folder),
+  luckyLiveStop: () => ipcRenderer.invoke('luckyLiveStop'),
+  luckyLiveFolder: () => ipcRenderer.invoke('luckyLiveFolder'),
+  luckyMirrorStatus: (): Promise<any> =>
+    ipcRenderer.invoke('luckyMirrorStatus'),
+  luckyMirrorStart: (config: any): Promise<void> =>
+    ipcRenderer.invoke('luckyMirrorStart', config),
+  luckyMirrorStop: (): Promise<void> => ipcRenderer.invoke('luckyMirrorStop'),
+  luckyMirrorResume: (): Promise<void> =>
+    ipcRenderer.invoke('luckyMirrorResume'),
+  luckyMirrorDecide: (index: number, include: boolean): Promise<void> =>
+    ipcRenderer.invoke('luckyMirrorDecide', index, include),
+  luckyMirrorFinish: (): Promise<void> =>
+    ipcRenderer.invoke('luckyMirrorFinish'),
   luckyLogin: (): Promise<void> => ipcRenderer.invoke('luckyLogin'),
   luckyLoginCancel: (): Promise<void> => ipcRenderer.invoke('luckyLoginCancel'),
   luckyDisconnect: (): Promise<void> => ipcRenderer.invoke('luckyDisconnect'),
@@ -181,9 +212,6 @@ const electronHandler = {
   getSelectedSet: (): Promise<Set | undefined> =>
     ipcRenderer.invoke('getSelectedSet'),
 
-  getStartggKey: (): Promise<string> => ipcRenderer.invoke('getStartggKey'),
-  setStartggKey: (startggKey: string): Promise<void> =>
-    ipcRenderer.invoke('setStartggKey', startggKey),
   getCurrentTournament: (): Promise<Tournament | undefined> =>
     ipcRenderer.invoke('getCurrentTournament'),
   getSelectedSetChain: (): Promise<SelectedSetChain> =>

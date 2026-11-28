@@ -421,7 +421,7 @@ export default function ParryggView({
 }) {
   const events = tournament?.eventsList || [];
   return (
-    <Box bgcolor="white">
+    <Box bgcolor="background.paper">
       {events.map((event) => (
         <EventView
           key={event.id}

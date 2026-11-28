@@ -1,7 +1,7 @@
 {
-  "name": "replay-manager-for-slippi",
-  "version": "2.7.1",
-  "description": "An app for managing Slippi replays",
+  "name": "lucky-stats-companion",
+  "version": "0.1.0-beta.1",
+  "description": "Lucky Stats tournament reporting and live analytics companion",
   "license": "MIT",
   "author": {
     "name": "Nicolet",

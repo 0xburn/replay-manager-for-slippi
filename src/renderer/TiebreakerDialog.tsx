@@ -54,7 +54,7 @@ export default function TiebreakerDialog({
               key={entrant.id}
               style={{
                 backgroundColor:
-                  selectedEntrant.id === entrant.id ? '#5BCEFA' : undefined,
+                  selectedEntrant.id === entrant.id ? '#124333' : undefined,
               }}
               onClick={() => {
                 if (selectedEntrant.id) {

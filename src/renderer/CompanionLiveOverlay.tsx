@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { Check, ContentCopy, OpenInNew } from '@mui/icons-material';
 
-export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v2';
+export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v3';
 
 export type WidgetSize = {
   width: number;
@@ -40,10 +40,10 @@ export const DEFAULT_LIVE_DESIGN: LiveDesignState = {
   right: '#ed7181',
   background: '#0b1118',
   opacity: 0,
-  radius: 16,
+  radius: 14,
   delay: '0',
-  winRate: { width: 560, height: 150, scale: 1 },
-  advantage: { width: 560, height: 110, scale: 1 },
+  winRate: { width: 600, height: 108, scale: 1 },
+  advantage: { width: 600, height: 96, scale: 1 },
 };
 
 export function loadLiveDesign(): LiveDesignState {
@@ -562,9 +562,9 @@ export default function CompanionLiveOverlay({
               onChange={(e) => setRadius(Number(e.target.value))}
             >
               <MenuItem value={0}>Square</MenuItem>
-              <MenuItem value={12}>Soft</MenuItem>
-              <MenuItem value={16}>Rounded</MenuItem>
-              <MenuItem value={24}>Pill</MenuItem>
+              <MenuItem value={10}>Soft</MenuItem>
+              <MenuItem value={14}>Rounded</MenuItem>
+              <MenuItem value={22}>Pill</MenuItem>
             </TextField>
           </Stack>
 
@@ -597,11 +597,11 @@ export default function CompanionLiveOverlay({
           iframeTitle="Win rate overlay preview"
           url={winRateUrl}
           size={winRate}
-          minHeight={90}
+          minHeight={72}
           presets={[
-            { label: 'S', width: 380, height: 115, scale: 0.75 },
-            { label: 'M', width: 560, height: 150, scale: 1 },
-            { label: 'L', width: 760, height: 190, scale: 1.3 },
+            { label: 'S', width: 420, height: 86, scale: 0.75 },
+            { label: 'M', width: 600, height: 108, scale: 1 },
+            { label: 'L', width: 780, height: 136, scale: 1.3 },
           ]}
           disabled={!winRateUrl || !delayValid}
           copied={copiedKey === 'win-chance'}
@@ -616,11 +616,11 @@ export default function CompanionLiveOverlay({
           iframeTitle="Advantage overlay preview"
           url={advantageUrl}
           size={advantage}
-          minHeight={75}
+          minHeight={68}
           presets={[
-            { label: 'S', width: 380, height: 90, scale: 0.75 },
-            { label: 'M', width: 560, height: 110, scale: 1 },
-            { label: 'L', width: 760, height: 140, scale: 1.3 },
+            { label: 'S', width: 420, height: 78, scale: 0.75 },
+            { label: 'M', width: 600, height: 96, scale: 1 },
+            { label: 'L', width: 780, height: 122, scale: 1.3 },
           ]}
           disabled={!advantageUrl || !delayValid}
           copied={copiedKey === 'advantage'}

@@ -12,12 +12,12 @@
       --accent: #34d399;
       --left: #79b6ff;
       --right: #ed7181;
-      --surface: rgba(11, 17, 24, 0);
-      --border-color: transparent;
-      --shadow: none;
-      --radius: 16px;
+      --surface: transparent;
+      --radius: 14px;
       --scale: 1;
-      --text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.95);
+      --glass: rgba(8, 12, 20, 0.84);
+      --glass-strong: rgba(8, 12, 20, 0.92);
+      --line: rgba(255, 255, 255, 0.13);
     }
     html,
     body {
@@ -27,8 +27,10 @@
       padding: 0;
       overflow: hidden;
       background: transparent;
-      color: #f4f5f5;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      color: #f8fafc;
+      font-family:
+        "SF Pro Display", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     body {
@@ -39,232 +41,411 @@
     }
     .card {
       width: 100%;
-      padding: calc(12px * var(--scale)) calc(16px * var(--scale));
-      border: 1px solid var(--border-color);
+      padding: calc(6px * var(--scale)) calc(8px * var(--scale));
       border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
+      background: transparent;
+      border: 1px solid transparent;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: calc(8px * var(--scale));
     }
     body[data-transparent="false"] .card {
+      padding: calc(9px * var(--scale)) calc(12px * var(--scale));
       background:
-        linear-gradient(
-          115deg,
-          color-mix(in srgb, var(--accent) 10%, transparent),
-          transparent 48%
+        radial-gradient(
+          120% 140% at 50% 0%,
+          color-mix(in srgb, var(--accent) 14%, transparent),
+          transparent 58%
         ),
         var(--surface);
-      --border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-      --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: calc(12px * var(--scale));
-      font-size: calc(12px * var(--scale));
-      line-height: 1.2;
-      color: var(--accent);
-      text-shadow: var(--text-shadow);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: calc(6px * var(--scale));
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .brand img {
-      width: calc(18px * var(--scale));
-      height: calc(18px * var(--scale));
-      object-fit: contain;
-      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
-    }
-    .metric-title {
-      font-weight: 600;
-      opacity: 0.95;
-    }
-    .players {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: calc(16px * var(--scale));
-      align-items: end;
-    }
-    .player {
-      min-width: 0;
-    }
-    .player:last-child {
-      text-align: right;
-    }
-    .name {
-      font-size: calc(16px * var(--scale));
-      font-weight: 700;
-      line-height: 1.25;
-      padding: calc(3px * var(--scale)) calc(4px * var(--scale));
-      margin: calc(-3px * var(--scale)) calc(-4px * var(--scale));
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      text-shadow: var(--text-shadow);
-    }
-    .value {
-      font-variant-numeric: tabular-nums;
-      font-size: calc(30px * var(--scale));
-      font-weight: 800;
-      line-height: 1.08;
-      margin-top: calc(3px * var(--scale));
-      text-shadow: var(--text-shadow);
-    }
-    .track {
-      height: calc(10px * var(--scale));
-      background: var(--right);
-      border-radius: 999px;
-      overflow: hidden;
+      border-color: color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.1));
       box-shadow:
-        0 2px 10px rgba(0, 0, 0, 0.55),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .fill {
-      height: 100%;
-      width: 50%;
-      background: var(--left);
-      transition: width 0.2s linear;
+
+    /* Top HUD strip: Left wing · Center brand crest · Right wing */
+    .hud-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: calc(8px * var(--scale));
     }
-    /* Advantage tug-of-war slider (no decimal values) */
-    #advantage {
-      width: 100%;
-      padding: calc(4px * var(--scale)) 0;
-    }
-    .adv-track {
+    .wing {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(10px * var(--scale));
+      padding: calc(6px * var(--scale)) calc(11px * var(--scale));
+      border-radius: calc(8px * var(--scale));
+      background: linear-gradient(
+        180deg,
+        rgba(17, 23, 35, 0.88) 0%,
+        rgba(8, 12, 20, 0.92) 100%
+      );
+      border: 1px solid var(--line);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
       position: relative;
-      height: calc(12px * var(--scale));
-      background: rgba(11, 17, 24, 0.72);
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
-      overflow: visible;
+      overflow: hidden;
+      transition:
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
     }
-    .adv-tick {
-      position: absolute;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 1px;
-      height: 55%;
-      background: rgba(255, 255, 255, 0.22);
-      pointer-events: none;
-    }
-    .adv-tick.center {
-      left: 50%;
-      width: 2px;
-      height: 100%;
-      background: rgba(255, 255, 255, 0.65);
-      z-index: 2;
-    }
-    .adv-tick.q1 {
-      left: 25%;
-    }
-    .adv-tick.q3 {
-      left: 75%;
-    }
-    .adv-fill {
+    .wing::before {
+      content: "";
       position: absolute;
       top: 0;
       bottom: 0;
+      width: calc(3px * var(--scale));
+    }
+    .wing-left::before {
+      left: 0;
+      background: var(--left);
+      box-shadow: 0 0 calc(10px * var(--scale)) var(--left);
+    }
+    .wing-right {
+      flex-direction: row-reverse;
+    }
+    .wing-right::before {
+      right: 0;
+      background: var(--right);
+      box-shadow: 0 0 calc(10px * var(--scale)) var(--right);
+    }
+    .wing-left.leading {
+      border-color: color-mix(in srgb, var(--left) 48%, rgba(255, 255, 255, 0.14));
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.5),
+        0 0 calc(14px * var(--scale)) color-mix(in srgb, var(--left) 24%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .wing-right.leading {
+      border-color: color-mix(in srgb, var(--right) 48%, rgba(255, 255, 255, 0.14));
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.5),
+        0 0 calc(14px * var(--scale)) color-mix(in srgb, var(--right) 24%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .name {
+      min-width: 0;
+      font-size: calc(13.5px * var(--scale));
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: #f1f5f9;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .wing-right .name {
+      text-align: right;
+    }
+    .value {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      font-size: calc(20px * var(--scale));
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+    .wing-left .value {
+      color: color-mix(in srgb, var(--left) 35%, #ffffff);
+    }
+    .wing-right .value {
+      color: color-mix(in srgb, var(--right) 35%, #ffffff);
+    }
+    .wing.trailing .value {
+      opacity: 0.62;
+    }
+
+    /* Center brand badge */
+    .crest {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(5px * var(--scale));
+      padding: calc(4px * var(--scale)) calc(9px * var(--scale));
+      border-radius: 999px;
+      background: rgba(8, 12, 20, 0.88);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, rgba(255, 255, 255, 0.1));
+      box-shadow:
+        0 3px 12px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+    .crest img {
+      width: calc(14px * var(--scale));
+      height: calc(14px * var(--scale));
+      object-fit: contain;
+      display: block;
+    }
+    .metric-title {
+      font-size: calc(9.5px * var(--scale));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    /* Win rate sculpted energy split bar */
+    .track-wrap {
+      position: relative;
+      margin: calc(2px * var(--scale)) calc(3px * var(--scale));
+    }
+    .track {
+      position: relative;
+      height: calc(14px * var(--scale));
+      border-radius: calc(5px * var(--scale));
+      transform: skewX(-14deg);
+      background: linear-gradient(
+        270deg,
+        color-mix(in srgb, var(--right) 62%, #0d080c) 0%,
+        var(--right) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+    .track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.16) 100%),
+        repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent calc(25% - 1px),
+          rgba(255, 255, 255, 0.14) calc(25% - 1px),
+          rgba(255, 255, 255, 0.14) 25%
+        );
+      pointer-events: none;
+      z-index: 2;
+    }
+    .fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 50%;
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--left) 62%, #080d16) 0%,
+        var(--left) 88%,
+        color-mix(in srgb, var(--left) 45%, #ffffff) 100%
+      );
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+    }
+    .clash {
+      position: absolute;
+      top: calc(-2px * var(--scale));
+      bottom: calc(-2px * var(--scale));
+      left: 50%;
+      width: calc(3.5px * var(--scale));
+      transform: translateX(-50%) skewX(-14deg);
+      border-radius: 2px;
+      background: #ffffff;
+      box-shadow:
+        0 0 calc(8px * var(--scale)) rgba(255, 255, 255, 0.95),
+        0 0 calc(16px * var(--scale)) color-mix(in srgb, var(--accent) 55%, transparent);
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Advantage precision momentum gauge (slider, no decimals) */
+    #advantage {
+      width: 100%;
+      padding: calc(4px * var(--scale)) calc(4px * var(--scale));
+    }
+    .adv-track {
+      position: relative;
+      height: calc(16px * var(--scale));
+      border-radius: calc(6px * var(--scale));
+      background:
+        linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--left) 16%, rgba(8, 12, 20, 0.92)) 0%,
+          rgba(8, 12, 20, 0.9) 28%,
+          rgba(8, 12, 20, 0.9) 72%,
+          color-mix(in srgb, var(--right) 16%, rgba(8, 12, 20, 0.92)) 100%
+        );
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+      overflow: visible;
+    }
+    .adv-scale {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent calc(10% - 1px),
+        rgba(255, 255, 255, 0.1) calc(10% - 1px),
+        rgba(255, 255, 255, 0.1) 10%
+      );
+    }
+    .adv-center {
+      position: absolute;
+      left: 50%;
+      top: calc(-2px * var(--scale));
+      bottom: calc(-2px * var(--scale));
+      width: calc(2px * var(--scale));
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 2px;
+      box-shadow: 0 0 calc(6px * var(--scale)) rgba(255, 255, 255, 0.4);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .adv-fill {
+      position: absolute;
+      top: calc(1px * var(--scale));
+      bottom: calc(1px * var(--scale));
       left: 50%;
       width: 0%;
-      border-radius: 999px;
+      border-radius: calc(4px * var(--scale));
       background: var(--left);
       transition:
         width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
         left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.2s ease;
+        background 0.2s ease,
+        box-shadow 0.2s ease;
       z-index: 1;
     }
+    /* Precision glowing vertical reticle / needle thumb */
     .adv-thumb {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: calc(20px * var(--scale));
-      height: calc(20px * var(--scale));
-      border-radius: 50%;
+      width: calc(8px * var(--scale));
+      height: calc(24px * var(--scale));
+      border-radius: calc(4px * var(--scale));
       transform: translate(-50%, -50%);
-      background: #ffffff;
-      border: calc(3px * var(--scale)) solid var(--accent);
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      border: calc(1.5px * var(--scale)) solid var(--thumb-color, var(--accent));
       box-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.75),
-        0 0 10px color-mix(in srgb, var(--thumb-color, var(--accent)) 60%, transparent);
+        0 0 calc(6px * var(--scale)) #ffffff,
+        0 0 calc(16px * var(--scale)) var(--thumb-color, var(--accent)),
+        0 3px 10px rgba(0, 0, 0, 0.8);
       transition:
         left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.2s ease,
         box-shadow 0.2s ease;
-      z-index: 3;
+      z-index: 5;
+      pointer-events: none;
     }
-    .status {
-      font-size: calc(12px * var(--scale));
-      line-height: 1.2;
-      color: #c8d2cc;
-      text-shadow: var(--text-shadow);
+    .adv-thumb::after {
+      content: "";
+      position: absolute;
+      inset: calc(2px * var(--scale));
+      border-radius: 2px;
+      background: #ffffff;
+    }
+
+    /* Status pill (only shown when waiting/ended/reconnecting) */
+    .feedback {
+      align-self: center;
+      padding: calc(3px * var(--scale)) calc(10px * var(--scale));
+      border-radius: 999px;
+      background: rgba(8, 12, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: calc(11px * var(--scale));
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #cbd5e1;
+      line-height: 1.25;
     }
     .feedback[hidden] {
       display: none;
     }
+
     .stale .value,
-    .stale .track,
+    .stale .track-wrap,
     .stale #advantage {
-      opacity: 0.4;
+      opacity: 0.45;
     }
     body[data-layout="win-chance"] #advantage {
       display: none;
     }
     body[data-layout="advantage"] .value,
-    body[data-layout="advantage"] .track {
+    body[data-layout="advantage"] .track-wrap {
       display: none;
     }
+    body[data-layout="advantage"] .wing {
+      padding: calc(5px * var(--scale)) calc(10px * var(--scale));
+    }
     body[data-layout="compact"] .card {
-      padding: calc(8px * var(--scale)) calc(12px * var(--scale));
-      gap: calc(6px * var(--scale));
+      gap: calc(5px * var(--scale));
     }
     body[data-layout="compact"] .value {
-      font-size: calc(24px * var(--scale));
+      font-size: calc(17px * var(--scale));
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
+      .clash,
       .adv-fill,
       .adv-thumb {
         transition: none;
       }
     }
-    @media (max-width: 380px) {
+    @media (max-width: 400px) {
+      .hud-top {
+        gap: calc(5px * var(--scale));
+      }
+      .wing {
+        padding: calc(5px * var(--scale)) calc(8px * var(--scale));
+        gap: calc(6px * var(--scale));
+      }
       .name {
-        font-size: calc(14px * var(--scale));
+        font-size: calc(12px * var(--scale));
       }
       .value {
-        font-size: calc(24px * var(--scale));
+        font-size: calc(16px * var(--scale));
+      }
+      .crest {
+        padding: calc(3px * var(--scale)) calc(6px * var(--scale));
+      }
+      .metric-title {
+        display: none;
       }
     }
   </style>
   <section class="card stale" aria-label="Live analytics">
-    <header>
-      <strong class="brand"
-        ><img src="https://luckystats.gg/brand/l7-mark-256.png" alt="" />Lucky
-        Stats</strong
-      ><span class="metric-title">Win rate</span>
-    </header>
-    <div class="players">
-      <div class="player">
+    <div class="hud-top">
+      <div class="wing wing-left" id="wing-a">
         <div class="name" id="a">Player 1</div>
         <div class="value" id="pa">--</div>
       </div>
-      <div class="player">
+      <div class="crest">
+        <img src="https://luckystats.gg/brand/l7-mark-256.png" alt="Lucky Stats" />
+        <span class="metric-title">Win rate</span>
+      </div>
+      <div class="wing wing-right" id="wing-b">
         <div class="name" id="b">Player 2</div>
         <div class="value" id="pb">--</div>
       </div>
     </div>
-    <div class="track"><div class="fill"></div></div>
+
+    <div class="track-wrap">
+      <div class="track"><div class="fill"></div></div>
+      <div class="clash"></div>
+    </div>
+
     <div id="advantage">
       <div
         class="adv-track"
@@ -274,13 +455,13 @@
         aria-valuemax="1"
         aria-valuenow="0"
       >
-        <span class="adv-tick q1"></span>
-        <span class="adv-tick center"></span>
-        <span class="adv-tick q3"></span>
         <div class="adv-fill"></div>
+        <div class="adv-scale"></div>
+        <span class="adv-center"></span>
         <div class="adv-thumb"></div>
       </div>
     </div>
+
     <div class="status feedback" role="status">Connecting…</div>
   </section>
   <script>
@@ -308,7 +489,7 @@
               .toString(16)
               .padStart(2, "0"),
     );
-    root.style.setProperty("--radius", numeric("radius", 16, 0, 32) + "px");
+    root.style.setProperty("--radius", numeric("radius", 14, 0, 32) + "px");
     root.style.setProperty("--scale", String(numeric("scale", 1, 0.5, 2.5)));
     const layout = ["full", "win-chance", "advantage", "compact"].includes(
       settings.get("layout"),
@@ -336,6 +517,10 @@
       sourceGame = null;
     const status = document.querySelector(".feedback"),
       card = document.querySelector(".card"),
+      wingA = document.getElementById("wing-a"),
+      wingB = document.getElementById("wing-b"),
+      fill = document.querySelector(".fill"),
+      clash = document.querySelector(".clash"),
       meter = document.querySelector("#advantage"),
       advFill = meter.querySelector(".adv-fill"),
       advThumb = meter.querySelector(".adv-thumb"),
@@ -350,19 +535,32 @@
       const advantage = ready ? Math.max(-1, Math.min(1, value)) : 0;
       const pct = Math.abs(advantage) * 50;
       const pos = 50 - advantage * 50;
-      const sideColor =
-        !ready || Math.abs(advantage) < 0.01
-          ? "var(--accent)"
-          : advantage > 0
-            ? "var(--left)"
-            : "var(--right)";
+      const neutral = !ready || Math.abs(advantage) < 0.02;
+      const sideColor = neutral
+        ? "var(--accent)"
+        : advantage > 0
+          ? "var(--left)"
+          : "var(--right)";
       advFill.style.width = pct + "%";
       advFill.style.left = (advantage >= 0 ? pos : 50) + "%";
-      advFill.style.background = sideColor;
+      advFill.style.background = neutral
+        ? "transparent"
+        : advantage > 0
+          ? "linear-gradient(270deg, color-mix(in srgb, var(--left) 28%, transparent) 0%, var(--left) 82%, #ffffff 135%)"
+          : "linear-gradient(90deg, color-mix(in srgb, var(--right) 28%, transparent) 0%, var(--right) 82%, #ffffff 135%)";
+      advFill.style.boxShadow = neutral
+        ? "none"
+        : "0 0 calc(14px * var(--scale)) color-mix(in srgb, " + sideColor + " 55%, transparent)";
       advThumb.style.left = pos + "%";
-      advThumb.style.borderColor = sideColor;
       advThumb.style.setProperty("--thumb-color", sideColor);
       advTrack.setAttribute("aria-valuenow", String(advantage));
+
+      if (layout === "advantage") {
+        wingA.classList.toggle("leading", !neutral && advantage > 0);
+        wingB.classList.toggle("leading", !neutral && advantage < 0);
+        wingA.classList.remove("trailing");
+        wingB.classList.remove("trailing");
+      }
     }
 
     renderAdvantage(false, 0);
@@ -376,7 +574,8 @@
       latest = receivedAt;
       ended = data.status === "ended";
       const active = ["live", "ended"].includes(data.status);
-      const advantageWaiting = layout === "advantage" && data.status === "live" && !advReady;
+      const advantageWaiting =
+        layout === "advantage" && data.status === "live" && !advReady;
       card.classList.toggle("stale", !active || advantageWaiting);
       if (data.context) {
         document.querySelector("#a").textContent = data.context.players[0].name;
@@ -385,12 +584,20 @@
         document.querySelector("#b").title = data.context.players[1].name;
       }
       if (Number.isFinite(data.probabilityA)) {
-        document.querySelector("#pa").textContent =
-          (100 * data.probabilityA).toFixed(1) + "%";
+        const pct = Math.max(0, Math.min(100, 100 * data.probabilityA));
+        document.querySelector("#pa").textContent = pct.toFixed(1) + "%";
         document.querySelector("#pb").textContent =
-          (100 * (1 - data.probabilityA)).toFixed(1) + "%";
-        document.querySelector(".fill").style.width =
-          100 * data.probabilityA + "%";
+          (100 - pct).toFixed(1) + "%";
+        fill.style.width = pct + "%";
+        clash.style.left = pct + "%";
+        if (layout !== "advantage") {
+          const leftLead = active && data.probabilityA >= 0.52;
+          const rightLead = active && data.probabilityA <= 0.48;
+          wingA.classList.toggle("leading", leftLead);
+          wingB.classList.toggle("leading", rightLead);
+          wingA.classList.toggle("trailing", rightLead);
+          wingB.classList.toggle("trailing", leftLead);
+        }
       }
       if (data.status === "live") {
         status.hidden = true;

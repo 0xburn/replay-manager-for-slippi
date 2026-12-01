@@ -624,12 +624,18 @@
       return base + "/icons/" + c.id + "/" + col + ".png";
     }
 
-    function setImg(el, url) {
+    function setImg(el, url, fallbackEl) {
       if (url) {
+        el.onerror = () => {
+          el.hidden = true;
+          if (fallbackEl) fallbackEl.hidden = false;
+        };
         if (el.getAttribute("src") !== url) el.src = url;
         el.hidden = false;
+        if (fallbackEl) fallbackEl.hidden = true;
       } else {
         el.hidden = true;
+        if (fallbackEl) fallbackEl.hidden = false;
       }
     }
 
@@ -667,13 +673,7 @@
 
       // Show the advantaged player's Melee character stock icon right at the tip of the bar!
       const leadIcon = neutral ? "" : advantage > 0 ? charUrls[0] : charUrls[1];
-      if (leadIcon) {
-        setImg(advIcon, leadIcon);
-        advDot.hidden = true;
-      } else {
-        advIcon.hidden = true;
-        advDot.hidden = false;
-      }
+      setImg(advIcon, leadIcon, advDot);
 
       advTrack.setAttribute("aria-valuenow", String(advantage));
 

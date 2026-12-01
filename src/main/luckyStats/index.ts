@@ -85,9 +85,7 @@ export function initLuckyStats(parryKey: () => string = () => '') {
       const assetRoot = app.isPackaged
         ? path.join(process.resourcesPath, 'assets')
         : path.join(app.getAppPath(), 'assets');
-      const charactersDir = app.isPackaged
-        ? path.join(process.resourcesPath, 'assets', 'characters')
-        : path.join(app.getAppPath(), 'src', 'renderer', 'characters');
+      const charactersDir = path.join(assetRoot, 'characters');
       overlayServer = new OverlayServer(
         token,
         await readFile(path.join(assetRoot, 'live-overlay.html'), 'utf8'),

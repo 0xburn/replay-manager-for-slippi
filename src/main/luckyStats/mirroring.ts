@@ -6,6 +6,7 @@ import { Context } from '../../common/types';
 import { getReplaysInDir } from '../replay';
 import { LuckyClient } from './client';
 import { SourceFile } from './queue';
+import { EventFramer } from './wire';
 
 // Drain our relay client independently of slow cloud requests, with a hard bound.
 async function* relayChunks(socket: net.Socket) {
@@ -102,6 +103,7 @@ export default class Mirroring {
   private abort?: AbortController;
   private renewing = false;
   private issue = '';
+  private characters: Array<{ id: number; color: number }> = [];
   constructor(
     private root: string,
     private client: LuckyClient,
@@ -120,6 +122,7 @@ export default class Mirroring {
     return {
       running: this.running,
       overlayUrl: this.grant?.overlayUrl,
+      characters: this.characters,
       error: this.issue,
       session: this.state,
     };
@@ -237,6 +240,7 @@ export default class Mirroring {
     this.abort?.abort();
     this.socket?.destroy();
     this.socket = undefined;
+    this.characters = [];
   }
   private async renew() {
     if (
@@ -292,8 +296,26 @@ export default class Mirroring {
       throw new Error('Live session unavailable');
     this.socket = net.connect({ host: cfg.host, port: cfg.port });
     this.socket.setNoDelay(true);
+    const ports: number[] = (cfg.context?.players || []).map(
+      (p: any) => Number(p.port) || 0,
+    );
+    const charFramer = new EventFramer((event, command) => {
+      if (command === 0x36 && event.length >= 0x65 + 4 * 0x24) {
+        this.characters = ports.map((port) => {
+          const slot = port - 1;
+          if (slot < 0 || slot > 3) return { id: -1, color: 0 };
+          const base = 0x65 + slot * 0x24;
+          return { id: event[base], color: event[base + 3] };
+        });
+      }
+    });
     let seq = 0;
     for await (const bytes of relayChunks(this.socket)) {
+      try {
+        charFramer.push(bytes);
+      } catch {
+        // Ignore malformed framing for icon inspection; upstream handles stream integrity.
+      }
       if (bytes.length < 4096) await new Promise((r) => setTimeout(r, 50));
       for (let offset = 0; offset < bytes.length; offset += 65536) {
         await this.renew();

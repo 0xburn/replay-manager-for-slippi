@@ -11,10 +11,26 @@
     :root {
       --accent: #34d399;
       --left: #34d399;
-      --right: #e2e8f0;
+      --right: #e5e7eb;
       --surface: transparent;
-      --radius: 6px;
+      --radius: 4px;
       --scale: 1;
+      --ink-sm:
+        -1px -1px 0 #000,
+        1px -1px 0 #000,
+        -1px 1px 0 #000,
+        1px 1px 0 #000,
+        0 1.5px 0 rgba(0, 0, 0, 0.75);
+      --ink-md:
+        -1.5px -1.5px 0 #000,
+        1.5px -1.5px 0 #000,
+        -1.5px 1.5px 0 #000,
+        1.5px 1.5px 0 #000,
+        0 -1.5px 0 #000,
+        0 1.5px 0 #000,
+        -1.5px 0 0 #000,
+        1.5px 0 0 #000,
+        0 2.5px 0 rgba(0, 0, 0, 0.78);
     }
     html,
     body {
@@ -24,7 +40,7 @@
       padding: 0;
       overflow: hidden;
       background: transparent;
-      color: #ffffff;
+      color: #f8fafc;
       font-family:
         "Futura", "Avenir Next Condensed", "Arial Black", "SF Pro Display",
         -apple-system, sans-serif;
@@ -37,71 +53,68 @@
       padding: calc(4px * var(--scale));
     }
 
+    /* Quiet, retro background HUD — Melee stays the star */
     .card {
       width: 100%;
-      padding: calc(4px * var(--scale)) calc(10px * var(--scale));
+      padding: calc(4px * var(--scale)) calc(8px * var(--scale));
       border-radius: var(--radius);
       background: transparent;
-      border: 2px solid transparent;
+      border: 1.5px solid transparent;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: calc(5px * var(--scale));
+      gap: calc(4px * var(--scale));
     }
     body[data-transparent="false"] .card {
-      padding: calc(10px * var(--scale)) calc(14px * var(--scale));
+      padding: calc(9px * var(--scale)) calc(12px * var(--scale));
       background: var(--surface);
-      border-color: #000000;
-      box-shadow:
-        inset 0 0 0 1.5px rgba(226, 232, 240, 0.35),
-        0 4px 0 rgba(0, 0, 0, 0.65);
+      border-color: rgba(0, 0, 0, 0.85);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
     }
 
-    /* Native Melee arcade eyebrow header (bold italic + solid black ink stroke) */
+    /* Quiet retro header label */
     .eyebrow {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: calc(6px * var(--scale));
+      gap: calc(5px * var(--scale));
       line-height: 1;
+      opacity: 0.92;
     }
     .eyebrow img {
-      width: calc(15px * var(--scale));
-      height: calc(15px * var(--scale));
+      width: calc(13px * var(--scale));
+      height: calc(13px * var(--scale));
       object-fit: contain;
       display: block;
       filter:
         drop-shadow(1px 0 0 #000)
         drop-shadow(-1px 0 0 #000)
         drop-shadow(0 1px 0 #000)
-        drop-shadow(0 -1px 0 #000)
-        drop-shadow(0 2px 0 rgba(0, 0, 0, 0.7));
+        drop-shadow(0 -1px 0 #000);
     }
     .metric-title {
-      font-size: calc(11.5px * var(--scale));
-      font-weight: 900;
+      font-size: calc(10.5px * var(--scale));
+      font-weight: 800;
       font-style: italic;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #f8fafc;
-      paint-order: stroke fill;
-      -webkit-text-stroke: calc(3.2px * var(--scale)) #000000;
-      filter: drop-shadow(0 calc(1.5px * var(--scale)) 0 rgba(0, 0, 0, 0.8));
+      color: rgba(248, 250, 252, 0.92);
+      text-shadow: var(--ink-sm);
       white-space: nowrap;
     }
 
-    /* Horizontal player row */
+    /* Player row — matches Melee's actual understated nametag strips */
     .hud-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: center;
-      gap: calc(10px * var(--scale));
+      gap: calc(8px * var(--scale));
     }
     .side {
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: calc(7px * var(--scale));
+      gap: calc(6px * var(--scale));
     }
     .side-left {
       justify-content: flex-start;
@@ -111,114 +124,86 @@
       flex-direction: row-reverse;
     }
 
-    /* Authentic Melee translucent dark nametag plate */
+    /* Authentic understated Melee translucent nametag strip (NO slash pip, NO metal) */
     .tag-plate {
       min-width: 0;
       max-width: 100%;
       display: inline-flex;
       align-items: center;
       gap: calc(5px * var(--scale));
-      padding: calc(2.5px * var(--scale)) calc(8px * var(--scale));
-      background: linear-gradient(
-        180deg,
-        rgba(34, 40, 52, 0.84) 0%,
-        rgba(10, 13, 20, 0.9) 55%,
-        rgba(4, 6, 10, 0.94) 100%
-      );
-      border: calc(1.75px * var(--scale)) solid #000000;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.32),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.65),
-        0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.65);
-      transform: skewX(-12deg);
+      padding: calc(2px * var(--scale)) calc(7px * var(--scale));
+      background: rgba(0, 0, 0, 0.56);
+      border-bottom: calc(2px * var(--scale)) solid var(--left);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
     }
     .side-right .tag-plate {
       flex-direction: row-reverse;
+      border-bottom-color: var(--right);
     }
-    .pip {
+    .stock-icon {
       flex-shrink: 0;
-      width: calc(4px * var(--scale));
-      height: calc(11px * var(--scale));
-      border: 1px solid #000000;
+      width: calc(16px * var(--scale));
+      height: calc(16px * var(--scale));
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+      filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9));
     }
-    .side-left .pip {
-      background: var(--left);
-    }
-    .side-right .pip {
-      background: var(--right);
+    .stock-icon[hidden] {
+      display: none;
     }
     .name {
       min-width: 0;
-      transform: skewX(12deg);
       font-family: "SF Pro Display", "Segoe UI", Arial, sans-serif;
-      font-size: calc(12px * var(--scale));
-      font-weight: 800;
-      letter-spacing: -0.01em;
+      font-size: calc(11.5px * var(--scale));
+      font-weight: 700;
+      letter-spacing: 0.01em;
       line-height: 1.15;
-      color: #ffffff;
-      paint-order: stroke fill;
-      -webkit-text-stroke: calc(2px * var(--scale)) #000000;
+      color: #f8fafc;
+      text-shadow: var(--ink-sm);
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
 
-    /* Native Melee heavy italic arcade numbers (matches 06:34 58 & 8% / 72%) */
+    /* Retro Melee bold italic percentages */
     .value {
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
-      font-size: calc(22px * var(--scale));
+      font-size: calc(19px * var(--scale));
       font-weight: 900;
       font-style: italic;
-      letter-spacing: -0.03em;
-      line-height: 0.95;
+      letter-spacing: -0.02em;
+      line-height: 1;
       color: #ffffff;
-      paint-order: stroke fill;
-      -webkit-text-stroke: calc(4.5px * var(--scale)) #000000;
-      filter: drop-shadow(0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.8));
+      text-shadow: var(--ink-md);
       transition: opacity 0.2s ease;
     }
     .side.trailing .value {
-      color: #cbd5e1;
-      opacity: 0.88;
+      color: #d1d5db;
+      opacity: 0.85;
     }
 
-    /* GameCube 2001 Beveled Glossy Meter Housing (Horizontal Win Chance %) */
+    /* Gauge stage */
     .gauge-stage {
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: calc(5px * var(--scale));
+      gap: calc(4px * var(--scale));
     }
+
+    /* Retro flat matte Game Win Chance % bar (zero shiny chrome) */
     .track-wrap {
       position: relative;
       width: 100%;
-      padding: 0 calc(2px * var(--scale));
     }
     .track {
       position: relative;
-      height: calc(14px * var(--scale));
-      transform: skewX(-14deg);
+      height: calc(10px * var(--scale));
       background: var(--right);
-      border: calc(2px * var(--scale)) solid #000000;
-      box-shadow:
-        inset 0 0 0 calc(1.25px * var(--scale)) rgba(255, 255, 255, 0.45),
-        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.72);
+      border: calc(1.5px * var(--scale)) solid #000000;
+      box-shadow: 0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.55);
       overflow: hidden;
-    }
-    .track::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.56) 0%,
-        rgba(255, 255, 255, 0.16) 44%,
-        rgba(0, 0, 0, 0.08) 47%,
-        rgba(0, 0, 0, 0.3) 100%
-      );
-      pointer-events: none;
-      z-index: 2;
     }
     .fill {
       position: absolute;
@@ -232,74 +217,42 @@
     }
     .clash {
       position: absolute;
-      top: calc(-2px * var(--scale));
-      bottom: calc(-2px * var(--scale));
+      top: calc(-1px * var(--scale));
+      bottom: calc(-1px * var(--scale));
       left: 50%;
-      width: calc(5px * var(--scale));
-      transform: translateX(-50%) skewX(-14deg);
-      background: #ffffff;
-      border: calc(1.75px * var(--scale)) solid #000000;
-      box-shadow: 0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.75);
+      width: calc(3px * var(--scale));
+      transform: translateX(-50%);
+      background: #000000;
       transition:
         left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 4;
+      z-index: 3;
       pointer-events: none;
     }
 
-    /* GameCube Melee Positional Advantage Meter (Horizontal Slider) */
+    /* Retro Positional Advantage Meter — advantaged character stock icon rides the tip! */
     #advantage {
       width: 100%;
-      padding: calc(4px * var(--scale)) calc(4px * var(--scale));
+      padding: calc(7px * var(--scale)) calc(10px * var(--scale));
     }
     .adv-track {
       position: relative;
-      height: calc(14px * var(--scale));
-      transform: skewX(-14deg);
-      background: linear-gradient(
-        180deg,
-        #1e2532 0%,
-        #0c1018 52%,
-        #161c27 100%
-      );
-      border: calc(2px * var(--scale)) solid #000000;
-      box-shadow:
-        inset 0 0 0 calc(1.25px * var(--scale)) rgba(203, 213, 225, 0.42),
-        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.72);
+      height: calc(10px * var(--scale));
+      background: rgba(8, 10, 14, 0.72);
+      border: calc(1.5px * var(--scale)) solid #000000;
+      box-shadow: 0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.55);
       overflow: visible;
-    }
-    .adv-ticks {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 2;
-      background:
-        linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.36) 0%,
-          rgba(255, 255, 255, 0.08) 44%,
-          rgba(0, 0, 0, 0.1) 47%,
-          rgba(0, 0, 0, 0.28) 100%
-        ),
-        repeating-linear-gradient(
-          90deg,
-          transparent 0,
-          transparent calc(12.5% - 1px),
-          rgba(0, 0, 0, 0.55) calc(12.5% - 1px),
-          rgba(0, 0, 0, 0.55) 12.5%
-        );
     }
     .adv-center {
       position: absolute;
       left: 50%;
       top: calc(-3px * var(--scale));
       bottom: calc(-3px * var(--scale));
-      width: calc(4px * var(--scale));
+      width: calc(2px * var(--scale));
       transform: translateX(-50%);
-      background: #e2e8f0;
-      border: calc(1.25px * var(--scale)) solid #000000;
-      z-index: 3;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 0 1px #000000;
+      z-index: 2;
       pointer-events: none;
     }
     .adv-fill {
@@ -311,57 +264,66 @@
       background: var(--left);
       transition:
         width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         background-color 0.18s ease;
       z-index: 1;
     }
+    /* Slider tip: shows the advantaged character's crisp Melee stock icon (or subtle neutral pip) */
     .adv-thumb {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: calc(13px * var(--scale));
-      height: calc(20px * var(--scale));
       transform: translate(-50%, -50%);
-      background: linear-gradient(
-        180deg,
-        #ffffff 0%,
-        #e2e8f0 48%,
-        #94a3b8 100%
-      );
-      border: calc(2px * var(--scale)) solid #000000;
-      box-shadow:
-        inset 0 1px 0 #ffffff,
-        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition:
         left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 5;
       pointer-events: none;
     }
-    .adv-thumb::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: calc(3px * var(--scale));
-      height: calc(10px * var(--scale));
-      background: #000000;
+    .adv-thumb-icon {
+      width: calc(24px * var(--scale));
+      height: calc(24px * var(--scale));
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+      filter:
+        drop-shadow(1.5px 0 0 #000)
+        drop-shadow(-1.5px 0 0 #000)
+        drop-shadow(0 1.5px 0 #000)
+        drop-shadow(0 -1.5px 0 #000)
+        drop-shadow(0 2.5px 0 rgba(0, 0, 0, 0.75));
+    }
+    .adv-thumb-icon[hidden] {
+      display: none;
+    }
+    .adv-thumb-dot {
+      width: calc(6px * var(--scale));
+      height: calc(14px * var(--scale));
+      background: #f8fafc;
+      border: calc(1.5px * var(--scale)) solid #000000;
+      box-shadow: 0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.65);
+    }
+    .adv-thumb-dot[hidden] {
+      display: none;
     }
 
     /* =======================================================================
-       VERTICAL MODE (Chess.com-style Melee Side Eval / Positional Gauge!)
+       VERTICAL MODE (Quiet retro side-edge bar)
        ======================================================================= */
     body[data-orientation="vertical"] .card {
       height: 100%;
       padding: calc(6px * var(--scale)) calc(4px * var(--scale));
       align-items: center;
       justify-content: space-between;
-      gap: calc(6px * var(--scale));
+      gap: calc(5px * var(--scale));
     }
     body[data-orientation="vertical"] .eyebrow {
+      order: 0;
       flex-direction: column;
       gap: calc(3px * var(--scale));
       text-align: center;
@@ -371,7 +333,6 @@
       letter-spacing: 0.04em;
       white-space: normal;
       line-height: 1.08;
-      -webkit-text-stroke: calc(2.6px * var(--scale)) #000000;
     }
     body[data-orientation="vertical"] .hud-row {
       display: contents;
@@ -398,47 +359,28 @@
       order: 3;
       flex-direction: column-reverse;
     }
-    body[data-orientation="vertical"] .eyebrow {
-      order: 0;
-    }
     body[data-orientation="vertical"] .feedback {
       order: 4;
-    }
-    body[data-orientation="vertical"] .tag-plate {
-      padding: calc(2px * var(--scale)) calc(6px * var(--scale));
-      max-width: 100%;
     }
     body[data-orientation="vertical"] .side-right .tag-plate {
       flex-direction: row;
     }
     body[data-orientation="vertical"] .name {
-      font-size: calc(11px * var(--scale));
+      font-size: calc(10.5px * var(--scale));
     }
     body[data-orientation="vertical"] .value {
-      font-size: calc(18px * var(--scale));
-      -webkit-text-stroke: calc(3.8px * var(--scale)) #000000;
+      font-size: calc(17px * var(--scale));
     }
     body[data-orientation="vertical"] .track-wrap {
       flex: 1;
-      width: calc(22px * var(--scale));
+      width: calc(14px * var(--scale));
       height: 100%;
-      padding: calc(2px * var(--scale)) 0;
       display: flex;
       justify-content: center;
     }
     body[data-orientation="vertical"] .track {
       width: 100%;
       height: 100%;
-      transform: none;
-    }
-    body[data-orientation="vertical"] .track::after {
-      background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.5) 0%,
-        rgba(255, 255, 255, 0.14) 42%,
-        rgba(0, 0, 0, 0.08) 46%,
-        rgba(0, 0, 0, 0.3) 100%
-      );
     }
     body[data-orientation="vertical"] .fill {
       inset: 0 0 auto 0;
@@ -446,49 +388,25 @@
       height: 50%;
     }
     body[data-orientation="vertical"] .clash {
-      left: calc(-3px * var(--scale));
-      right: calc(-3px * var(--scale));
+      left: calc(-1px * var(--scale));
+      right: calc(-1px * var(--scale));
       top: 50%;
       bottom: auto;
       width: auto;
-      height: calc(5px * var(--scale));
+      height: calc(3px * var(--scale));
       transform: translateY(-50%);
     }
     body[data-orientation="vertical"] #advantage {
       flex: 1;
-      width: calc(22px * var(--scale));
+      width: calc(14px * var(--scale));
       height: 100%;
-      padding: calc(4px * var(--scale)) 0;
+      padding: calc(10px * var(--scale)) 0;
       display: flex;
       justify-content: center;
     }
     body[data-orientation="vertical"] .adv-track {
       width: 100%;
       height: 100%;
-      transform: none;
-      background: linear-gradient(
-        90deg,
-        #1e2532 0%,
-        #0c1018 52%,
-        #161c27 100%
-      );
-    }
-    body[data-orientation="vertical"] .adv-ticks {
-      background:
-        linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.34) 0%,
-          rgba(255, 255, 255, 0.08) 42%,
-          rgba(0, 0, 0, 0.1) 46%,
-          rgba(0, 0, 0, 0.28) 100%
-        ),
-        repeating-linear-gradient(
-          180deg,
-          transparent 0,
-          transparent calc(12.5% - 1px),
-          rgba(0, 0, 0, 0.55) calc(12.5% - 1px),
-          rgba(0, 0, 0, 0.55) 12.5%
-        );
     }
     body[data-orientation="vertical"] .adv-center {
       left: calc(-3px * var(--scale));
@@ -496,7 +414,7 @@
       top: 50%;
       bottom: auto;
       width: auto;
-      height: calc(4px * var(--scale));
+      height: calc(2px * var(--scale));
       transform: translateY(-50%);
     }
     body[data-orientation="vertical"] .adv-fill {
@@ -507,32 +425,19 @@
       bottom: auto;
       height: 0%;
     }
-    body[data-orientation="vertical"] .adv-thumb {
-      left: 50%;
-      top: 50%;
-      width: calc(28px * var(--scale));
-      height: calc(12px * var(--scale));
-      background: linear-gradient(
-        90deg,
-        #ffffff 0%,
-        #e2e8f0 48%,
-        #94a3b8 100%
-      );
-    }
-    body[data-orientation="vertical"] .adv-thumb::after {
+    body[data-orientation="vertical"] .adv-thumb-dot {
       width: calc(14px * var(--scale));
-      height: calc(3px * var(--scale));
+      height: calc(6px * var(--scale));
     }
 
     .feedback {
       align-self: center;
       font-family: "SF Pro Display", Arial, sans-serif;
-      font-size: calc(11px * var(--scale));
-      font-weight: 800;
+      font-size: calc(10.5px * var(--scale));
+      font-weight: 700;
       font-style: italic;
       color: #f8fafc;
-      paint-order: stroke fill;
-      -webkit-text-stroke: calc(2.5px * var(--scale)) #000000;
+      text-shadow: var(--ink-sm);
       line-height: 1.2;
       text-align: center;
     }
@@ -543,7 +448,7 @@
     .stale .value,
     .stale .track-wrap,
     .stale #advantage {
-      opacity: 0.5;
+      opacity: 0.48;
     }
     body[data-layout="win-chance"] #advantage {
       display: none;
@@ -553,7 +458,7 @@
       display: none;
     }
     body[data-layout="compact"] .value {
-      font-size: calc(18px * var(--scale));
+      font-size: calc(16px * var(--scale));
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
@@ -565,16 +470,16 @@
     }
     @media (max-width: 340px) {
       body[data-orientation="horizontal"] .tag-plate {
-        padding: calc(2px * var(--scale)) calc(6px * var(--scale));
+        padding: calc(2px * var(--scale)) calc(5px * var(--scale));
       }
       body[data-orientation="horizontal"] .name {
-        font-size: calc(11px * var(--scale));
+        font-size: calc(10.5px * var(--scale));
       }
       body[data-orientation="horizontal"] .value {
-        font-size: calc(18px * var(--scale));
+        font-size: calc(16px * var(--scale));
       }
       body[data-orientation="horizontal"] .metric-title {
-        font-size: calc(10px * var(--scale));
+        font-size: calc(9.5px * var(--scale));
       }
     }
   </style>
@@ -589,14 +494,14 @@
     <div class="hud-row">
       <div class="side side-left" id="side-a">
         <div class="tag-plate">
-          <span class="pip"></span>
+          <img class="stock-icon" id="icon-a" alt="" hidden />
           <div class="name" id="a">Player 1</div>
         </div>
         <div class="value" id="pa">--</div>
       </div>
       <div class="side side-right" id="side-b">
         <div class="tag-plate">
-          <span class="pip"></span>
+          <img class="stock-icon" id="icon-b" alt="" hidden />
           <div class="name" id="b">Player 2</div>
         </div>
         <div class="value" id="pb">--</div>
@@ -619,9 +524,11 @@
           aria-valuenow="0"
         >
           <div class="adv-fill"></div>
-          <div class="adv-ticks"></div>
           <span class="adv-center"></span>
-          <div class="adv-thumb"></div>
+          <div class="adv-thumb">
+            <img class="adv-thumb-icon" id="adv-icon" alt="" hidden />
+            <span class="adv-thumb-dot" id="adv-dot"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -637,7 +544,7 @@
         : fallback;
     root.style.setProperty("--accent", color("accent", "#34d399"));
     root.style.setProperty("--left", color("left", "#34d399"));
-    root.style.setProperty("--right", color("right", "#e2e8f0"));
+    root.style.setProperty("--right", color("right", "#e5e7eb"));
     const numeric = (key, fallback, min, max) =>
       settings.has(key) && Number.isFinite(Number(settings.get(key)))
         ? Math.max(min, Math.min(max, Number(settings.get(key))))
@@ -653,7 +560,7 @@
               .toString(16)
               .padStart(2, "0"),
     );
-    root.style.setProperty("--radius", numeric("radius", 6, 0, 32) + "px");
+    root.style.setProperty("--radius", numeric("radius", 4, 0, 32) + "px");
     root.style.setProperty("--scale", String(numeric("scale", 1, 0.5, 2.5)));
     const layout = ["full", "win-chance", "advantage", "compact"].includes(
       settings.get("layout"),
@@ -687,17 +594,44 @@
     let latest = 0,
       ended = false,
       pending = [],
-      sourceGame = null;
+      sourceGame = null,
+      charUrls = ["", ""];
+    const base = location.pathname.replace(/\/overlay$/, "");
     const status = document.querySelector(".feedback"),
       card = document.querySelector(".card"),
       sideA = document.getElementById("side-a"),
       sideB = document.getElementById("side-b"),
+      iconA = document.getElementById("icon-a"),
+      iconB = document.getElementById("icon-b"),
       fill = document.querySelector(".fill"),
       clash = document.querySelector(".clash"),
       meter = document.querySelector("#advantage"),
       advFill = meter.querySelector(".adv-fill"),
       advThumb = meter.querySelector(".adv-thumb"),
+      advIcon = document.getElementById("adv-icon"),
+      advDot = document.getElementById("adv-dot"),
       advTrack = meter.querySelector("[role=meter]");
+
+    function iconUrl(c) {
+      if (
+        !c ||
+        !Number.isInteger(c.id) ||
+        c.id < 0 ||
+        c.id > 32
+      )
+        return "";
+      const col = Number.isInteger(c.color) && c.color >= 0 && c.color <= 9 ? c.color : 0;
+      return base + "/icons/" + c.id + "/" + col + ".png";
+    }
+
+    function setImg(el, url) {
+      if (url) {
+        if (el.getAttribute("src") !== url) el.src = url;
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    }
 
     function renderAdvantage(ready, value) {
       if (layout !== "advantage") {
@@ -708,7 +642,7 @@
       const advantage = ready ? Math.max(-1, Math.min(1, value)) : 0;
       const pct = Math.abs(advantage) * 50;
       const pos = 50 - advantage * 50;
-      const neutral = !ready || Math.abs(advantage) < 0.02;
+      const neutral = !ready || Math.abs(advantage) < 0.03;
       advFill.style.background = neutral
         ? "transparent"
         : advantage > 0
@@ -730,6 +664,17 @@
         advThumb.style.left = pos + "%";
         advThumb.style.top = "50%";
       }
+
+      // Show the advantaged player's Melee character stock icon right at the tip of the bar!
+      const leadIcon = neutral ? "" : advantage > 0 ? charUrls[0] : charUrls[1];
+      if (leadIcon) {
+        setImg(advIcon, leadIcon);
+        advDot.hidden = true;
+      } else {
+        advIcon.hidden = true;
+        advDot.hidden = false;
+      }
+
       advTrack.setAttribute("aria-valuenow", String(advantage));
 
       if (layout === "advantage") {
@@ -741,6 +686,15 @@
     renderAdvantage(false, 0);
 
     function apply(data, receivedAt) {
+      if (Array.isArray(data.characters) && data.characters.length === 2) {
+        charUrls = [iconUrl(data.characters[0]), iconUrl(data.characters[1])];
+        setImg(iconA, charUrls[0]);
+        setImg(iconB, charUrls[1]);
+      } else {
+        charUrls = ["", ""];
+        iconA.hidden = true;
+        iconB.hidden = true;
+      }
       const advReady =
         data.advantageStatus === "ready" &&
         Number.isFinite(data.advantage) &&
@@ -806,7 +760,6 @@
       }
     }, 100);
     async function connect() {
-      const base = location.pathname.replace(/\/overlay$/, "");
       let lastVersion = "";
       while (true) {
         try {
@@ -835,7 +788,12 @@
             ended = false;
             latest = 0;
           }
-          const version = String(data.generatedAt) + ":" + String(data.frame);
+          const version =
+            String(data.generatedAt) +
+            ":" +
+            String(data.frame) +
+            ":" +
+            JSON.stringify(data.characters || []);
           if (version !== lastVersion) {
             lastVersion = version;
             pending.push({ data, receivedAt: Date.now() });

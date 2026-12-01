@@ -85,6 +85,9 @@ export function initLuckyStats(parryKey: () => string = () => '') {
       const assetRoot = app.isPackaged
         ? path.join(process.resourcesPath, 'assets')
         : path.join(app.getAppPath(), 'assets');
+      const charactersDir = app.isPackaged
+        ? path.join(process.resourcesPath, 'assets', 'characters')
+        : path.join(app.getAppPath(), 'src', 'renderer', 'characters');
       overlayServer = new OverlayServer(
         token,
         await readFile(path.join(assetRoot, 'live-overlay.html'), 'utf8'),
@@ -94,6 +97,14 @@ export function initLuckyStats(parryKey: () => string = () => '') {
             source === 'personal' ? livePlay.snapshot() : mirror.snapshot();
           return state.running ? state.overlayUrl : undefined;
         },
+        fetch,
+        (source) => {
+          if (!key) return undefined;
+          const state =
+            source === 'personal' ? livePlay.snapshot() : mirror.snapshot();
+          return state.running ? state.characters : undefined;
+        },
+        charactersDir,
       );
       const port = await overlayServer.start(
         localOverlayStore.get('port', 53790),

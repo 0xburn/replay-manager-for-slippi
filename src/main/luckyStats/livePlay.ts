@@ -47,12 +47,14 @@ export default class LivePlay {
   private starting = false;
   private error = '';
   private names: string[] = [];
+  private characters: Array<{ id: number; color: number }> = [];
   constructor(private client: LuckyClient) {}
   snapshot() {
     return {
       running: this.running,
       error: this.error,
       players: this.names,
+      characters: this.characters,
       overlayUrl: this.grant?.overlayUrl,
     };
   }
@@ -67,6 +69,7 @@ export default class LivePlay {
       this.running = true;
       this.error = '';
       this.names = [];
+      this.characters = [];
       this.run(folder, abort.signal)
         .catch((e) => {
           if (this.abort === abort && !abort.signal.aborted)
@@ -76,6 +79,7 @@ export default class LivePlay {
           if (this.abort === abort) {
             this.running = false;
             this.names = [];
+            this.characters = [];
           }
         });
     } finally {
@@ -86,6 +90,7 @@ export default class LivePlay {
     this.abort?.abort();
     this.running = false;
     this.names = [];
+    this.characters = [];
     this.grant = undefined;
   }
   private async run(folder: string, signal: AbortSignal) {
@@ -129,6 +134,10 @@ export default class LivePlay {
       this.names = settings.players.map(
         (p, i) => p.displayName || p.connectCode || `Player ${i + 1}`,
       );
+      this.characters = settings.players.map((p) => ({
+        id: Number.isInteger(p.characterId) ? Number(p.characterId) : -1,
+        color: Number.isInteger(p.characterColor) ? Number(p.characterColor) : 0,
+      }));
       let nextGrant;
       try {
         nextGrant = await this.client.api('live-sessions', 'POST', {
@@ -197,6 +206,7 @@ export default class LivePlay {
         this.error = e instanceof Error ? e.message : 'Game data interrupted.';
       } finally {
         this.names = [];
+        this.characters = [];
       }
     }
   }

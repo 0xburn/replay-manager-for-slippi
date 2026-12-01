@@ -262,6 +262,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "src/renderer/characters",
+        "to": "assets/characters",
+        "filter": [
+          "**/stock.png"
+        ]
       }
     ],
     "artifactName": "Lucky-Stats-Live-${version}-${arch}.${ext}",

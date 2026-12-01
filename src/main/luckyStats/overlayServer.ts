@@ -1,7 +1,10 @@
 import { createServer, Server } from 'http';
 import { timingSafeEqual } from 'crypto';
+import { readFile } from 'fs/promises';
+import path from 'path';
 
 export type OverlaySource = 'personal' | 'stream';
+export type CharacterBadge = { id: number; color: number };
 export default class OverlayServer {
   private server?: Server;
   private port = 0;
@@ -11,6 +14,8 @@ export default class OverlayServer {
     private html: string,
     private current: (source: OverlaySource) => string | undefined,
     private request: typeof fetch = fetch,
+    private characters?: (source: OverlaySource) => CharacterBadge[] | undefined,
+    private charactersDir?: string,
   ) {}
   async start(preferredPort: number) {
     this.server = createServer(async (req, res) => {
@@ -38,9 +43,31 @@ export default class OverlayServer {
           'Cache-Control': 'no-store',
           'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy':
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src https://luckystats.gg",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' https://luckystats.gg",
         });
         return res.end(this.html);
+      }
+      const iconMatch = /^\/icons\/(\d{1,2})\/(\d{1,2})\.png$/.exec(
+        url.pathname,
+      );
+      if (iconMatch && this.charactersDir) {
+        const [, charId, colorId] = iconMatch;
+        for (const color of [colorId, '0']) {
+          try {
+            const img = await readFile(
+              path.join(this.charactersDir, charId, color, 'stock.png'),
+            );
+            res.writeHead(200, {
+              'Content-Type': 'image/png',
+              'Cache-Control': 'public, max-age=86400',
+              'Referrer-Policy': 'no-referrer',
+            });
+            return res.end(img);
+          } catch {
+            // Try default costume 0
+          }
+        }
+        return json(404, { error: 'not_found' });
       }
       const match = /^\/v1\/sessions\/(personal|stream)\/snapshot$/.exec(
         url.pathname,
@@ -110,7 +137,11 @@ export default class OverlayServer {
             generatedAt: Date.now(),
             frame: 0,
           });
-        return json(200, data);
+        const chars = this.characters?.(source);
+        return json(
+          200,
+          chars && chars.length === 2 ? { ...data, characters: chars } : data,
+        );
       } catch {
         return json(503, { error: 'live_analytics_unavailable' });
       }

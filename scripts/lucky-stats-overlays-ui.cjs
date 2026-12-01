@@ -222,7 +222,21 @@ const fs = require('node:fs/promises'),
       0,
     );
 
-    // Independent sizing on Advantage component
+    // Independent sizing & orientation on Advantage component
+    await advantageCard.getByLabel('Orientation', { exact: true }).click();
+    await page.getByRole('option', { name: 'Vertical', exact: true }).click();
+    await advantageFrame.locator('body[data-orientation="vertical"]').waitFor();
+    await advantageCard
+      .getByRole('button', { name: 'Copy OBS link', exact: true })
+      .click();
+    assert.equal(
+      new URL(
+        await app.evaluate(({ clipboard }) => clipboard.readText()),
+      ).searchParams.get('orientation'),
+      'vertical',
+    );
+    await advantageCard.getByLabel('Orientation', { exact: true }).click();
+    await page.getByRole('option', { name: 'Horizontal', exact: true }).click();
     await advantageCard.getByRole('button', { name: 'S', exact: true }).click();
     await advantageCard
       .getByRole('button', { name: 'Copy OBS link', exact: true })

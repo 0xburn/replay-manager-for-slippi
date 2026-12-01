@@ -13,7 +13,7 @@
       --left: #34d399;
       --right: #e2e8f0;
       --surface: transparent;
-      --radius: 10px;
+      --radius: 6px;
       --scale: 1;
     }
     html,
@@ -26,8 +26,8 @@
       background: transparent;
       color: #ffffff;
       font-family:
-        "SF Pro Display", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
-        Arial, sans-serif;
+        "Futura", "Avenir Next Condensed", "Arial Black", "SF Pro Display",
+        -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     body {
@@ -39,10 +39,10 @@
 
     .card {
       width: 100%;
-      padding: calc(6px * var(--scale)) calc(8px * var(--scale));
+      padding: calc(4px * var(--scale)) calc(10px * var(--scale));
       border-radius: var(--radius);
       background: transparent;
-      border: 1px solid transparent;
+      border: 2px solid transparent;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -51,18 +51,13 @@
     body[data-transparent="false"] .card {
       padding: calc(10px * var(--scale)) calc(14px * var(--scale));
       background: var(--surface);
-      border-color: rgba(255, 255, 255, 0.1);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      border-color: #000000;
+      box-shadow:
+        inset 0 0 0 1.5px rgba(226, 232, 240, 0.35),
+        0 4px 0 rgba(0, 0, 0, 0.65);
     }
 
-    body[data-transparent="true"] .eyebrow,
-    body[data-transparent="true"] .hud-row {
-      text-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.96),
-        0 0 6px rgba(0, 0, 0, 0.8);
-    }
-
-    /* Dedicated eyebrow so the metric name is ALWAYS clear at every size */
+    /* Native Melee arcade eyebrow header (bold italic + solid black ink stroke) */
     .eyebrow {
       display: flex;
       align-items: center;
@@ -71,31 +66,41 @@
       line-height: 1;
     }
     .eyebrow img {
-      width: calc(13px * var(--scale));
-      height: calc(13px * var(--scale));
+      width: calc(15px * var(--scale));
+      height: calc(15px * var(--scale));
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+      filter:
+        drop-shadow(1px 0 0 #000)
+        drop-shadow(-1px 0 0 #000)
+        drop-shadow(0 1px 0 #000)
+        drop-shadow(0 -1px 0 #000)
+        drop-shadow(0 2px 0 rgba(0, 0, 0, 0.7));
     }
     .metric-title {
-      font-size: calc(10px * var(--scale));
-      font-weight: 700;
+      font-size: calc(11.5px * var(--scale));
+      font-weight: 900;
+      font-style: italic;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: rgba(248, 250, 252, 0.88);
+      letter-spacing: 0.06em;
+      color: #f8fafc;
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(3.2px * var(--scale)) #000000;
+      filter: drop-shadow(0 calc(1.5px * var(--scale)) 0 rgba(0, 0, 0, 0.8));
       white-space: nowrap;
     }
 
+    /* Horizontal player row */
     .hud-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: baseline;
-      gap: calc(12px * var(--scale));
+      align-items: center;
+      gap: calc(10px * var(--scale));
     }
     .side {
       min-width: 0;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: calc(7px * var(--scale));
     }
     .side-left {
@@ -105,13 +110,36 @@
       justify-content: flex-start;
       flex-direction: row-reverse;
     }
+
+    /* Authentic Melee translucent dark nametag plate */
+    .tag-plate {
+      min-width: 0;
+      max-width: 100%;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(5px * var(--scale));
+      padding: calc(2.5px * var(--scale)) calc(8px * var(--scale));
+      background: linear-gradient(
+        180deg,
+        rgba(34, 40, 52, 0.84) 0%,
+        rgba(10, 13, 20, 0.9) 55%,
+        rgba(4, 6, 10, 0.94) 100%
+      );
+      border: calc(1.75px * var(--scale)) solid #000000;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+        0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.65);
+      transform: skewX(-12deg);
+    }
+    .side-right .tag-plate {
+      flex-direction: row-reverse;
+    }
     .pip {
       flex-shrink: 0;
-      width: calc(3px * var(--scale));
-      height: calc(12px * var(--scale));
-      border-radius: 2px;
-      align-self: center;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+      width: calc(4px * var(--scale));
+      height: calc(11px * var(--scale));
+      border: 1px solid #000000;
     }
     .side-left .pip {
       background: var(--left);
@@ -121,92 +149,157 @@
     }
     .name {
       min-width: 0;
-      font-size: calc(13px * var(--scale));
-      font-weight: 700;
+      transform: skewX(12deg);
+      font-family: "SF Pro Display", "Segoe UI", Arial, sans-serif;
+      font-size: calc(12px * var(--scale));
+      font-weight: 800;
       letter-spacing: -0.01em;
-      line-height: 1.2;
-      color: #f8fafc;
+      line-height: 1.15;
+      color: #ffffff;
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(2px * var(--scale)) #000000;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
+
+    /* Native Melee heavy italic arcade numbers (matches 06:34 58 & 8% / 72%) */
     .value {
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
-      font-size: calc(17px * var(--scale));
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      line-height: 1;
+      font-size: calc(22px * var(--scale));
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
       color: #ffffff;
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(4.5px * var(--scale)) #000000;
+      filter: drop-shadow(0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.8));
       transition: opacity 0.2s ease;
     }
     .side.trailing .value {
-      opacity: 0.62;
-    }
-    .side.trailing .name {
-      opacity: 0.82;
+      color: #cbd5e1;
+      opacity: 0.88;
     }
 
-    /* Game Win Chance % split bar */
+    /* GameCube 2001 Beveled Glossy Meter Housing (Horizontal Win Chance %) */
+    .gauge-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: calc(5px * var(--scale));
+    }
     .track-wrap {
       position: relative;
       width: 100%;
+      padding: 0 calc(2px * var(--scale));
     }
     .track {
       position: relative;
-      height: calc(10px * var(--scale));
-      border-radius: calc(4px * var(--scale));
+      height: calc(14px * var(--scale));
+      transform: skewX(-14deg);
       background: var(--right);
-      overflow: hidden;
+      border: calc(2px * var(--scale)) solid #000000;
       box-shadow:
-        0 1px 5px rgba(0, 0, 0, 0.75),
-        inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+        inset 0 0 0 calc(1.25px * var(--scale)) rgba(255, 255, 255, 0.45),
+        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+    .track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.56) 0%,
+        rgba(255, 255, 255, 0.16) 44%,
+        rgba(0, 0, 0, 0.08) 47%,
+        rgba(0, 0, 0, 0.3) 100%
+      );
+      pointer-events: none;
+      z-index: 2;
     }
     .fill {
       position: absolute;
       inset: 0 auto 0 0;
       width: 50%;
       background: var(--left);
-      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition:
+        width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
     }
     .clash {
       position: absolute;
-      top: calc(-1px * var(--scale));
-      bottom: calc(-1px * var(--scale));
+      top: calc(-2px * var(--scale));
+      bottom: calc(-2px * var(--scale));
       left: 50%;
-      width: calc(2.5px * var(--scale));
-      transform: translateX(-50%);
-      background: #090b10;
-      border-radius: 1px;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65);
-      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      width: calc(5px * var(--scale));
+      transform: translateX(-50%) skewX(-14deg);
+      background: #ffffff;
+      border: calc(1.75px * var(--scale)) solid #000000;
+      box-shadow: 0 calc(2px * var(--scale)) 0 rgba(0, 0, 0, 0.75);
+      transition:
+        left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
       pointer-events: none;
     }
 
-    /* Positional Advantage Meter (slider, no decimals) */
+    /* GameCube Melee Positional Advantage Meter (Horizontal Slider) */
     #advantage {
       width: 100%;
-      padding: calc(3px * var(--scale)) 0;
+      padding: calc(4px * var(--scale)) calc(4px * var(--scale));
     }
     .adv-track {
       position: relative;
-      height: calc(10px * var(--scale));
-      border-radius: 999px;
-      background: rgba(10, 12, 17, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.75);
+      height: calc(14px * var(--scale));
+      transform: skewX(-14deg);
+      background: linear-gradient(
+        180deg,
+        #1e2532 0%,
+        #0c1018 52%,
+        #161c27 100%
+      );
+      border: calc(2px * var(--scale)) solid #000000;
+      box-shadow:
+        inset 0 0 0 calc(1.25px * var(--scale)) rgba(203, 213, 225, 0.42),
+        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.72);
       overflow: visible;
+    }
+    .adv-ticks {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.36) 0%,
+          rgba(255, 255, 255, 0.08) 44%,
+          rgba(0, 0, 0, 0.1) 47%,
+          rgba(0, 0, 0, 0.28) 100%
+        ),
+        repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent calc(12.5% - 1px),
+          rgba(0, 0, 0, 0.55) calc(12.5% - 1px),
+          rgba(0, 0, 0, 0.55) 12.5%
+        );
     }
     .adv-center {
       position: absolute;
       left: 50%;
-      top: calc(-2px * var(--scale));
-      bottom: calc(-2px * var(--scale));
-      width: calc(2px * var(--scale));
+      top: calc(-3px * var(--scale));
+      bottom: calc(-3px * var(--scale));
+      width: calc(4px * var(--scale));
       transform: translateX(-50%);
-      background: rgba(255, 255, 255, 0.52);
-      border-radius: 1px;
-      z-index: 2;
+      background: #e2e8f0;
+      border: calc(1.25px * var(--scale)) solid #000000;
+      z-index: 3;
       pointer-events: none;
     }
     .adv-fill {
@@ -215,37 +308,233 @@
       bottom: 0;
       left: 50%;
       width: 0%;
-      border-radius: 999px;
       background: var(--left);
       transition:
-        width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.2s ease;
+        width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.18s ease;
       z-index: 1;
     }
     .adv-thumb {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: calc(5px * var(--scale));
-      height: calc(18px * var(--scale));
-      border-radius: 999px;
+      width: calc(13px * var(--scale));
+      height: calc(20px * var(--scale));
       transform: translate(-50%, -50%);
-      background: #ffffff;
-      border: 1px solid rgba(9, 11, 16, 0.5);
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 3;
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #e2e8f0 48%,
+        #94a3b8 100%
+      );
+      border: calc(2px * var(--scale)) solid #000000;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 calc(2.5px * var(--scale)) 0 rgba(0, 0, 0, 0.78);
+      transition:
+        left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 5;
       pointer-events: none;
+    }
+    .adv-thumb::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(3px * var(--scale));
+      height: calc(10px * var(--scale));
+      background: #000000;
+    }
+
+    /* =======================================================================
+       VERTICAL MODE (Chess.com-style Melee Side Eval / Positional Gauge!)
+       ======================================================================= */
+    body[data-orientation="vertical"] .card {
+      height: 100%;
+      padding: calc(6px * var(--scale)) calc(4px * var(--scale));
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(6px * var(--scale));
+    }
+    body[data-orientation="vertical"] .eyebrow {
+      flex-direction: column;
+      gap: calc(3px * var(--scale));
+      text-align: center;
+    }
+    body[data-orientation="vertical"] .metric-title {
+      font-size: calc(9.5px * var(--scale));
+      letter-spacing: 0.04em;
+      white-space: normal;
+      line-height: 1.08;
+      -webkit-text-stroke: calc(2.6px * var(--scale)) #000000;
+    }
+    body[data-orientation="vertical"] .hud-row {
+      display: contents;
+    }
+    body[data-orientation="vertical"] .side {
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(3px * var(--scale));
+    }
+    body[data-orientation="vertical"] .side-left {
+      order: 1;
+    }
+    body[data-orientation="vertical"] .gauge-stage {
+      order: 2;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+    body[data-orientation="vertical"] .side-right {
+      order: 3;
+      flex-direction: column-reverse;
+    }
+    body[data-orientation="vertical"] .eyebrow {
+      order: 0;
+    }
+    body[data-orientation="vertical"] .feedback {
+      order: 4;
+    }
+    body[data-orientation="vertical"] .tag-plate {
+      padding: calc(2px * var(--scale)) calc(6px * var(--scale));
+      max-width: 100%;
+    }
+    body[data-orientation="vertical"] .side-right .tag-plate {
+      flex-direction: row;
+    }
+    body[data-orientation="vertical"] .name {
+      font-size: calc(11px * var(--scale));
+    }
+    body[data-orientation="vertical"] .value {
+      font-size: calc(18px * var(--scale));
+      -webkit-text-stroke: calc(3.8px * var(--scale)) #000000;
+    }
+    body[data-orientation="vertical"] .track-wrap {
+      flex: 1;
+      width: calc(22px * var(--scale));
+      height: 100%;
+      padding: calc(2px * var(--scale)) 0;
+      display: flex;
+      justify-content: center;
+    }
+    body[data-orientation="vertical"] .track {
+      width: 100%;
+      height: 100%;
+      transform: none;
+    }
+    body[data-orientation="vertical"] .track::after {
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.5) 0%,
+        rgba(255, 255, 255, 0.14) 42%,
+        rgba(0, 0, 0, 0.08) 46%,
+        rgba(0, 0, 0, 0.3) 100%
+      );
+    }
+    body[data-orientation="vertical"] .fill {
+      inset: 0 0 auto 0;
+      width: 100%;
+      height: 50%;
+    }
+    body[data-orientation="vertical"] .clash {
+      left: calc(-3px * var(--scale));
+      right: calc(-3px * var(--scale));
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      height: calc(5px * var(--scale));
+      transform: translateY(-50%);
+    }
+    body[data-orientation="vertical"] #advantage {
+      flex: 1;
+      width: calc(22px * var(--scale));
+      height: 100%;
+      padding: calc(4px * var(--scale)) 0;
+      display: flex;
+      justify-content: center;
+    }
+    body[data-orientation="vertical"] .adv-track {
+      width: 100%;
+      height: 100%;
+      transform: none;
+      background: linear-gradient(
+        90deg,
+        #1e2532 0%,
+        #0c1018 52%,
+        #161c27 100%
+      );
+    }
+    body[data-orientation="vertical"] .adv-ticks {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.34) 0%,
+          rgba(255, 255, 255, 0.08) 42%,
+          rgba(0, 0, 0, 0.1) 46%,
+          rgba(0, 0, 0, 0.28) 100%
+        ),
+        repeating-linear-gradient(
+          180deg,
+          transparent 0,
+          transparent calc(12.5% - 1px),
+          rgba(0, 0, 0, 0.55) calc(12.5% - 1px),
+          rgba(0, 0, 0, 0.55) 12.5%
+        );
+    }
+    body[data-orientation="vertical"] .adv-center {
+      left: calc(-3px * var(--scale));
+      right: calc(-3px * var(--scale));
+      top: 50%;
+      bottom: auto;
+      width: auto;
+      height: calc(4px * var(--scale));
+      transform: translateY(-50%);
+    }
+    body[data-orientation="vertical"] .adv-fill {
+      left: 0;
+      right: 0;
+      width: 100%;
+      top: 50%;
+      bottom: auto;
+      height: 0%;
+    }
+    body[data-orientation="vertical"] .adv-thumb {
+      left: 50%;
+      top: 50%;
+      width: calc(28px * var(--scale));
+      height: calc(12px * var(--scale));
+      background: linear-gradient(
+        90deg,
+        #ffffff 0%,
+        #e2e8f0 48%,
+        #94a3b8 100%
+      );
+    }
+    body[data-orientation="vertical"] .adv-thumb::after {
+      width: calc(14px * var(--scale));
+      height: calc(3px * var(--scale));
     }
 
     .feedback {
       align-self: center;
+      font-family: "SF Pro Display", Arial, sans-serif;
       font-size: calc(11px * var(--scale));
-      font-weight: 600;
-      color: rgba(226, 232, 240, 0.85);
+      font-weight: 800;
+      font-style: italic;
+      color: #f8fafc;
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(2.5px * var(--scale)) #000000;
       line-height: 1.2;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      text-align: center;
     }
     .feedback[hidden] {
       display: none;
@@ -254,7 +543,7 @@
     .stale .value,
     .stale .track-wrap,
     .stale #advantage {
-      opacity: 0.45;
+      opacity: 0.5;
     }
     body[data-layout="win-chance"] #advantage {
       display: none;
@@ -264,7 +553,7 @@
       display: none;
     }
     body[data-layout="compact"] .value {
-      font-size: calc(15px * var(--scale));
+      font-size: calc(18px * var(--scale));
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
@@ -275,54 +564,65 @@
       }
     }
     @media (max-width: 340px) {
-      .name {
-        font-size: calc(11.5px * var(--scale));
+      body[data-orientation="horizontal"] .tag-plate {
+        padding: calc(2px * var(--scale)) calc(6px * var(--scale));
       }
-      .value {
-        font-size: calc(14.5px * var(--scale));
+      body[data-orientation="horizontal"] .name {
+        font-size: calc(11px * var(--scale));
       }
-      .metric-title {
-        font-size: calc(9px * var(--scale));
-        letter-spacing: 0.09em;
+      body[data-orientation="horizontal"] .value {
+        font-size: calc(18px * var(--scale));
+      }
+      body[data-orientation="horizontal"] .metric-title {
+        font-size: calc(10px * var(--scale));
       }
     }
   </style>
   <section class="card stale" aria-label="Live analytics">
     <div class="eyebrow">
       <img src="https://luckystats.gg/brand/l7-mark-256.png" alt="Lucky Stats" />
-      <span class="metric-title">Game Win Chance %</span>
+      <span class="metric-title"
+        >Game Win <span style="white-space: nowrap">Chance %</span></span
+      >
     </div>
 
     <div class="hud-row">
       <div class="side side-left" id="side-a">
-        <span class="pip"></span>
-        <div class="name" id="a">Player 1</div>
+        <div class="tag-plate">
+          <span class="pip"></span>
+          <div class="name" id="a">Player 1</div>
+        </div>
         <div class="value" id="pa">--</div>
       </div>
       <div class="side side-right" id="side-b">
-        <span class="pip"></span>
-        <div class="name" id="b">Player 2</div>
+        <div class="tag-plate">
+          <span class="pip"></span>
+          <div class="name" id="b">Player 2</div>
+        </div>
         <div class="value" id="pb">--</div>
       </div>
     </div>
 
-    <div class="track-wrap">
-      <div class="track"><div class="fill"></div></div>
-      <div class="clash"></div>
-    </div>
+    <div class="gauge-stage">
+      <div class="track-wrap">
+        <div class="track"><div class="fill"></div></div>
+        <div class="clash"></div>
+      </div>
 
-    <div id="advantage">
-      <div
-        class="adv-track"
-        role="meter"
-        aria-label="Positional Advantage Meter"
-        aria-valuemin="-1"
-        aria-valuemax="1"
-        aria-valuenow="0"
-      >
-        <div class="adv-fill"></div>
-        <span class="adv-center"></span>
-        <div class="adv-thumb"></div>
+      <div id="advantage">
+        <div
+          class="adv-track"
+          role="meter"
+          aria-label="Positional Advantage Meter"
+          aria-valuemin="-1"
+          aria-valuemax="1"
+          aria-valuenow="0"
+        >
+          <div class="adv-fill"></div>
+          <div class="adv-ticks"></div>
+          <span class="adv-center"></span>
+          <div class="adv-thumb"></div>
+        </div>
       </div>
     </div>
 
@@ -353,7 +653,7 @@
               .toString(16)
               .padStart(2, "0"),
     );
-    root.style.setProperty("--radius", numeric("radius", 10, 0, 32) + "px");
+    root.style.setProperty("--radius", numeric("radius", 6, 0, 32) + "px");
     root.style.setProperty("--scale", String(numeric("scale", 1, 0.5, 2.5)));
     const layout = ["full", "win-chance", "advantage", "compact"].includes(
       settings.get("layout"),
@@ -361,9 +661,17 @@
       ? settings.get("layout")
       : "win-chance";
     document.body.dataset.layout = layout;
+    const orientation =
+      settings.get("orientation") === "vertical" ? "vertical" : "horizontal";
+    document.body.dataset.orientation = orientation;
     if (layout === "advantage") {
-      document.querySelector(".metric-title").textContent =
-        "Positional Advantage Meter";
+      const title = document.querySelector(".metric-title");
+      title.textContent = "";
+      title.append("Positional ");
+      const tail = document.createElement("span");
+      tail.style.whiteSpace = "nowrap";
+      tail.textContent = "Advantage Meter";
+      title.append(tail);
     }
     const parts = location.hash.slice(1).split("/"),
       id = parts[0],
@@ -401,14 +709,27 @@
       const pct = Math.abs(advantage) * 50;
       const pos = 50 - advantage * 50;
       const neutral = !ready || Math.abs(advantage) < 0.02;
-      advFill.style.width = pct + "%";
-      advFill.style.left = (advantage >= 0 ? pos : 50) + "%";
       advFill.style.background = neutral
         ? "transparent"
         : advantage > 0
           ? "var(--left)"
           : "var(--right)";
-      advThumb.style.left = pos + "%";
+
+      if (orientation === "vertical") {
+        advFill.style.height = pct + "%";
+        advFill.style.top = (advantage >= 0 ? pos : 50) + "%";
+        advFill.style.left = "0";
+        advFill.style.width = "100%";
+        advThumb.style.top = pos + "%";
+        advThumb.style.left = "50%";
+      } else {
+        advFill.style.width = pct + "%";
+        advFill.style.left = (advantage >= 0 ? pos : 50) + "%";
+        advFill.style.top = "0";
+        advFill.style.height = "100%";
+        advThumb.style.left = pos + "%";
+        advThumb.style.top = "50%";
+      }
       advTrack.setAttribute("aria-valuenow", String(advantage));
 
       if (layout === "advantage") {
@@ -442,8 +763,15 @@
         document.querySelector("#pa").textContent = pct.toFixed(1) + "%";
         document.querySelector("#pb").textContent =
           (100 - pct).toFixed(1) + "%";
-        fill.style.width = pct + "%";
-        clash.style.left = pct + "%";
+        if (orientation === "vertical") {
+          fill.style.height = pct + "%";
+          fill.style.width = "100%";
+          clash.style.top = pct + "%";
+        } else {
+          fill.style.width = pct + "%";
+          fill.style.height = "100%";
+          clash.style.left = pct + "%";
+        }
         if (layout !== "advantage") {
           sideA.classList.toggle("trailing", active && data.probabilityA <= 0.48);
           sideB.classList.toggle("trailing", active && data.probabilityA >= 0.52);

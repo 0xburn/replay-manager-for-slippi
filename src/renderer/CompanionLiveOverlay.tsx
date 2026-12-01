@@ -12,12 +12,15 @@ import {
 } from '@mui/material';
 import { Check, ContentCopy, OpenInNew } from '@mui/icons-material';
 
-export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v5';
+export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v6';
+
+export type WidgetOrientation = 'horizontal' | 'vertical';
 
 export type WidgetSize = {
   width: number;
   height: number;
   scale: number;
+  orientation: WidgetOrientation;
 };
 
 export type LiveDesignState = {
@@ -40,10 +43,10 @@ export const DEFAULT_LIVE_DESIGN: LiveDesignState = {
   right: '#e2e8f0',
   background: '#0b1118',
   opacity: 0,
-  radius: 10,
+  radius: 6,
   delay: '0',
-  winRate: { width: 480, height: 82, scale: 1 },
-  advantage: { width: 480, height: 76, scale: 1 },
+  winRate: { width: 440, height: 84, scale: 1, orientation: 'horizontal' },
+  advantage: { width: 440, height: 78, scale: 1, orientation: 'horizontal' },
 };
 
 export function loadLiveDesign(): LiveDesignState {
@@ -78,6 +81,7 @@ export function buildLiveOverlayUrl(
   const value = new URL(baseUrl);
   value.search = new URLSearchParams({
     layout,
+    orientation: size.orientation || 'horizontal',
     accent: design.accent,
     left: design.left,
     right: design.right,
@@ -115,14 +119,16 @@ function ScaledLiveFrame({
     if (!node) return;
     const measure = () => {
       if (node.clientWidth > 0) {
-        setFitScale(Math.min(1, node.clientWidth / width));
+        const byWidth = node.clientWidth / width;
+        const byHeight = 320 / height;
+        setFitScale(Math.min(1, byWidth, byHeight));
       }
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [width]);
+  }, [width, height]);
 
   return (
     <Box
@@ -185,8 +191,8 @@ function ComponentCard({
   iframeTitle,
   url,
   size,
-  minHeight,
-  presets,
+  horizontalPresets,
+  verticalPresets,
   disabled,
   copied,
   onCopy,
@@ -198,14 +204,32 @@ function ComponentCard({
   iframeTitle: string;
   url: string;
   size: WidgetSize;
-  minHeight: number;
-  presets: Array<{ label: string; width: number; height: number; scale: number }>;
+  horizontalPresets: Array<{ label: string; width: number; height: number; scale: number }>;
+  verticalPresets: Array<{ label: string; width: number; height: number; scale: number }>;
   disabled: boolean;
   copied: boolean;
   onCopy: () => void;
   onOpen: () => void;
   onSizeChange: (next: WidgetSize) => void;
 }) {
+  const isVertical = size.orientation === 'vertical';
+  const presets = isVertical ? verticalPresets : horizontalPresets;
+  const minW = isVertical ? 76 : 240;
+  const maxW = isVertical ? 260 : 1400;
+  const minH = isVertical ? 200 : 56;
+  const maxH = isVertical ? 900 : 400;
+
+  const toggleOrientation = (next: WidgetOrientation) => {
+    if (next === size.orientation) return;
+    const def = (next === 'vertical' ? verticalPresets : horizontalPresets)[1];
+    onSizeChange({
+      width: def.width,
+      height: def.height,
+      scale: def.scale,
+      orientation: next,
+    });
+  };
+
   return (
     <Paper
       variant="outlined"
@@ -278,6 +302,19 @@ function ComponentCard({
         useFlexGap
       >
         <TextField
+          select
+          label="Orientation"
+          size="small"
+          value={size.orientation}
+          onChange={(e) =>
+            toggleOrientation(e.target.value as WidgetOrientation)
+          }
+          sx={{ width: 120 }}
+        >
+          <MenuItem value="horizontal">Horizontal</MenuItem>
+          <MenuItem value="vertical">Vertical</MenuItem>
+        </TextField>
+        <TextField
           label="Width"
           type="number"
           size="small"
@@ -285,11 +322,11 @@ function ComponentCard({
           onChange={(e) =>
             onSizeChange({
               ...size,
-              width: clampInt(e.target.value, size.width, 240, 1400),
+              width: clampInt(e.target.value, size.width, minW, maxW),
             })
           }
-          inputProps={{ min: 240, max: 1400, step: 10 }}
-          sx={{ width: 96 }}
+          inputProps={{ min: minW, max: maxW, step: 10 }}
+          sx={{ width: 88 }}
         />
         <TextField
           label="Height"
@@ -299,11 +336,11 @@ function ComponentCard({
           onChange={(e) =>
             onSizeChange({
               ...size,
-              height: clampInt(e.target.value, size.height, minHeight, 400),
+              height: clampInt(e.target.value, size.height, minH, maxH),
             })
           }
-          inputProps={{ min: minHeight, max: 400, step: 5 }}
-          sx={{ width: 96 }}
+          inputProps={{ min: minH, max: maxH, step: 5 }}
+          sx={{ width: 88 }}
         />
         <TextField
           select
@@ -313,7 +350,7 @@ function ComponentCard({
           onChange={(e) =>
             onSizeChange({ ...size, scale: Number(e.target.value) })
           }
-          sx={{ width: 104 }}
+          sx={{ width: 96 }}
         >
           {[0.75, 0.9, 1, 1.15, 1.3, 1.5].map((s) => (
             <MenuItem key={s} value={s}>
@@ -338,6 +375,7 @@ function ComponentCard({
                     width: p.width,
                     height: p.height,
                     scale: p.scale,
+                    orientation: size.orientation,
                   })
                 }
                 sx={{
@@ -564,9 +602,8 @@ export default function CompanionLiveOverlay({
               onChange={(e) => setRadius(Number(e.target.value))}
             >
               <MenuItem value={0}>Square</MenuItem>
-              <MenuItem value={10}>Soft</MenuItem>
+              <MenuItem value={6}>Melee</MenuItem>
               <MenuItem value={14}>Rounded</MenuItem>
-              <MenuItem value={22}>Pill</MenuItem>
             </TextField>
           </Stack>
 
@@ -599,11 +636,15 @@ export default function CompanionLiveOverlay({
           iframeTitle="Win rate overlay preview"
           url={winRateUrl}
           size={winRate}
-          minHeight={60}
-          presets={[
-            { label: 'S', width: 320, height: 68, scale: 0.75 },
-            { label: 'M', width: 480, height: 82, scale: 1 },
-            { label: 'L', width: 680, height: 104, scale: 1.3 },
+          horizontalPresets={[
+            { label: 'S', width: 320, height: 70, scale: 0.75 },
+            { label: 'M', width: 440, height: 84, scale: 1 },
+            { label: 'L', width: 640, height: 108, scale: 1.3 },
+          ]}
+          verticalPresets={[
+            { label: 'S', width: 96, height: 280, scale: 0.75 },
+            { label: 'M', width: 112, height: 380, scale: 0.9 },
+            { label: 'L', width: 136, height: 480, scale: 1.15 },
           ]}
           disabled={!winRateUrl || !delayValid}
           copied={copiedKey === 'win-chance'}
@@ -618,11 +659,15 @@ export default function CompanionLiveOverlay({
           iframeTitle="Advantage overlay preview"
           url={advantageUrl}
           size={advantage}
-          minHeight={56}
-          presets={[
-            { label: 'S', width: 320, height: 62, scale: 0.75 },
-            { label: 'M', width: 480, height: 76, scale: 1 },
-            { label: 'L', width: 680, height: 96, scale: 1.3 },
+          horizontalPresets={[
+            { label: 'S', width: 320, height: 66, scale: 0.75 },
+            { label: 'M', width: 440, height: 78, scale: 1 },
+            { label: 'L', width: 640, height: 98, scale: 1.3 },
+          ]}
+          verticalPresets={[
+            { label: 'S', width: 96, height: 280, scale: 0.75 },
+            { label: 'M', width: 112, height: 380, scale: 0.9 },
+            { label: 'L', width: 136, height: 480, scale: 1.15 },
           ]}
           disabled={!advantageUrl || !delayValid}
           copied={copiedKey === 'advantage'}

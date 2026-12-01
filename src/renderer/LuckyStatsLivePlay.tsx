@@ -96,7 +96,7 @@ export default function LuckyStatsLivePlay({
               Live play
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              Real-time win rate and advantage for Unranked and Direct Connect.
+              Real-time game win chance and positional advantage for Unranked and Direct Connect.
             </Typography>
           </Box>
           <Chip
@@ -302,7 +302,7 @@ export default function LuckyStatsLivePlay({
                     })
                   }
                 >
-                  {copied === 'win-chance' ? 'Copied' : 'Win rate URL'}
+                  {copied === 'win-chance' ? 'Copied' : 'Win chance URL'}
                 </Button>
                 <Button
                   variant="outlined"
@@ -328,7 +328,7 @@ export default function LuckyStatsLivePlay({
                     })
                   }
                 >
-                  {copied === 'advantage' ? 'Copied' : 'Advantage URL'}
+                  {copied === 'advantage' ? 'Copied' : 'Advantage meter URL'}
                 </Button>
                 <Button
                   variant="outlined"

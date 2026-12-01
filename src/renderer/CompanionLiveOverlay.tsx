@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { Check, ContentCopy, OpenInNew } from '@mui/icons-material';
 
-export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v3';
+export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v5';
 
 export type WidgetSize = {
   width: number;
@@ -36,14 +36,14 @@ export type LiveDesignState = {
 export const DEFAULT_LIVE_DESIGN: LiveDesignState = {
   source: 'personal',
   accent: '#34d399',
-  left: '#79b6ff',
-  right: '#ed7181',
+  left: '#34d399',
+  right: '#e2e8f0',
   background: '#0b1118',
   opacity: 0,
-  radius: 14,
+  radius: 10,
   delay: '0',
-  winRate: { width: 600, height: 108, scale: 1 },
-  advantage: { width: 600, height: 96, scale: 1 },
+  winRate: { width: 480, height: 82, scale: 1 },
+  advantage: { width: 480, height: 76, scale: 1 },
 };
 
 export function loadLiveDesign(): LiveDesignState {
@@ -500,16 +500,18 @@ export default function CompanionLiveOverlay({
 
           <Stack direction="row" spacing={1}>
             {[
-              ['Emerald', '#34d399', '#0b1118'],
-              ['Gold', '#f4c56a', '#17130c'],
-              ['Violet', '#b2a0ff', '#141122'],
-            ].map(([name, a, b]) => (
+              ['Emerald', '#34d399', '#34d399', '#e2e8f0', '#0b1118'],
+              ['Gold', '#e5c158', '#e5c158', '#e2e8f0', '#14110b'],
+              ['Mono', '#e2e8f0', '#f8fafc', '#64748b', '#0b0d12'],
+            ].map(([name, a, l, r, b]) => (
               <Button
                 key={name}
                 variant="outlined"
                 size="small"
                 onClick={() => {
                   setAccent(a);
+                  setLeft(l);
+                  setRight(r);
                   setBackground(b);
                 }}
                 sx={{ flex: 1, color: a, borderColor: `${a}55` }}
@@ -592,16 +594,16 @@ export default function CompanionLiveOverlay({
         )}
 
         <ComponentCard
-          title="Win rate"
+          title="Game Win Chance %"
           testId="win-rate"
           iframeTitle="Win rate overlay preview"
           url={winRateUrl}
           size={winRate}
-          minHeight={72}
+          minHeight={60}
           presets={[
-            { label: 'S', width: 420, height: 86, scale: 0.75 },
-            { label: 'M', width: 600, height: 108, scale: 1 },
-            { label: 'L', width: 780, height: 136, scale: 1.3 },
+            { label: 'S', width: 320, height: 68, scale: 0.75 },
+            { label: 'M', width: 480, height: 82, scale: 1 },
+            { label: 'L', width: 680, height: 104, scale: 1.3 },
           ]}
           disabled={!winRateUrl || !delayValid}
           copied={copiedKey === 'win-chance'}
@@ -611,16 +613,16 @@ export default function CompanionLiveOverlay({
         />
 
         <ComponentCard
-          title="Advantage"
+          title="Positional Advantage Meter"
           testId="advantage"
           iframeTitle="Advantage overlay preview"
           url={advantageUrl}
           size={advantage}
-          minHeight={68}
+          minHeight={56}
           presets={[
-            { label: 'S', width: 420, height: 78, scale: 0.75 },
-            { label: 'M', width: 600, height: 96, scale: 1 },
-            { label: 'L', width: 780, height: 122, scale: 1.3 },
+            { label: 'S', width: 320, height: 62, scale: 0.75 },
+            { label: 'M', width: 480, height: 76, scale: 1 },
+            { label: 'L', width: 680, height: 96, scale: 1.3 },
           ]}
           disabled={!advantageUrl || !delayValid}
           copied={copiedKey === 'advantage'}

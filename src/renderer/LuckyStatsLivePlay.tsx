@@ -13,11 +13,14 @@ import {
   Check,
   ContentCopy,
   FolderOpen,
-  OpenInNew,
   PlayArrow,
   Stop,
   Tune,
 } from '@mui/icons-material';
+import {
+  buildLiveOverlayUrl,
+  loadLiveDesign,
+} from './CompanionLiveOverlay';
 
 export default function LuckyStatsLivePlay({
   state,
@@ -32,7 +35,7 @@ export default function LuckyStatsLivePlay({
   const [recordingDisabled, setRecordingDisabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'' | 'win-chance' | 'advantage'>('');
 
   useEffect(() => {
     if (folder) return;
@@ -93,7 +96,7 @@ export default function LuckyStatsLivePlay({
               Live play
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              Real-time win chance and advantage for Unranked and Direct Connect.
+              Real-time win rate and advantage for Unranked and Direct Connect.
             </Typography>
           </Box>
           <Chip
@@ -266,10 +269,7 @@ export default function LuckyStatsLivePlay({
               justifyContent="space-between"
             >
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle1">OBS overlay</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  850 × 250 browser source
-                </Typography>
+                <Typography variant="subtitle1">OBS overlays</Typography>
               </Box>
               <Stack
                 direction="row"
@@ -282,7 +282,7 @@ export default function LuckyStatsLivePlay({
                   variant="contained"
                   size="small"
                   startIcon={
-                    copied ? (
+                    copied === 'win-chance' ? (
                       <Check fontSize="small" />
                     ) : (
                       <ContentCopy fontSize="small" />
@@ -291,24 +291,44 @@ export default function LuckyStatsLivePlay({
                   disabled={busy}
                   onClick={() =>
                     action(async () => {
-                      await window.electron.copyToClipboard(state.overlayUrl);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2500);
+                      const target = buildLiveOverlayUrl(
+                        state.overlayUrl,
+                        'win-chance',
+                        loadLiveDesign(),
+                      );
+                      await window.electron.copyToClipboard(target);
+                      setCopied('win-chance');
+                      setTimeout(() => setCopied(''), 2500);
                     })
                   }
                 >
-                  {copied ? 'Copied' : 'Copy OBS URL'}
+                  {copied === 'win-chance' ? 'Copied' : 'Win rate URL'}
                 </Button>
                 <Button
                   variant="outlined"
                   size="small"
-                  startIcon={<OpenInNew fontSize="small" />}
+                  startIcon={
+                    copied === 'advantage' ? (
+                      <Check fontSize="small" />
+                    ) : (
+                      <ContentCopy fontSize="small" />
+                    )
+                  }
                   disabled={busy}
                   onClick={() =>
-                    action(() => window.electron.luckyOpenLiveOverlay())
+                    action(async () => {
+                      const target = buildLiveOverlayUrl(
+                        state.overlayUrl,
+                        'advantage',
+                        loadLiveDesign(),
+                      );
+                      await window.electron.copyToClipboard(target);
+                      setCopied('advantage');
+                      setTimeout(() => setCopied(''), 2500);
+                    })
                   }
                 >
-                  Open
+                  {copied === 'advantage' ? 'Copied' : 'Advantage URL'}
                 </Button>
                 <Button
                   variant="outlined"

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
+  Chip,
   MenuItem,
   Paper,
   Stack,
@@ -11,32 +12,380 @@ import {
 } from '@mui/material';
 import { Check, ContentCopy, OpenInNew } from '@mui/icons-material';
 
+export const LIVE_DESIGN_STORAGE_KEY = 'companion-live-design-v2';
+
+export type WidgetSize = {
+  width: number;
+  height: number;
+  scale: number;
+};
+
+export type LiveDesignState = {
+  source: 'personal' | 'stream';
+  accent: string;
+  left: string;
+  right: string;
+  background: string;
+  opacity: number;
+  radius: number;
+  delay: string;
+  winRate: WidgetSize;
+  advantage: WidgetSize;
+};
+
+export const DEFAULT_LIVE_DESIGN: LiveDesignState = {
+  source: 'personal',
+  accent: '#34d399',
+  left: '#79b6ff',
+  right: '#ed7181',
+  background: '#0b1118',
+  opacity: 0,
+  radius: 16,
+  delay: '0',
+  winRate: { width: 560, height: 150, scale: 1 },
+  advantage: { width: 560, height: 110, scale: 1 },
+};
+
+export function loadLiveDesign(): LiveDesignState {
+  try {
+    const raw = JSON.parse(
+      localStorage.getItem(LIVE_DESIGN_STORAGE_KEY) || '{}',
+    );
+    return {
+      ...DEFAULT_LIVE_DESIGN,
+      ...raw,
+      winRate: { ...DEFAULT_LIVE_DESIGN.winRate, ...(raw.winRate || {}) },
+      advantage: { ...DEFAULT_LIVE_DESIGN.advantage, ...(raw.advantage || {}) },
+    };
+  } catch {
+    return DEFAULT_LIVE_DESIGN;
+  }
+}
+
+export function buildLiveOverlayUrl(
+  baseUrl: string | undefined,
+  layout: 'win-chance' | 'advantage',
+  design: LiveDesignState,
+): string {
+  if (!baseUrl) return '';
+  const size = layout === 'advantage' ? design.advantage : design.winRate;
+  const delayNum = Number(design.delay);
+  const delayValid =
+    design.delay.trim() !== '' &&
+    Number.isFinite(delayNum) &&
+    delayNum >= 0 &&
+    delayNum <= 30;
+  const value = new URL(baseUrl);
+  value.search = new URLSearchParams({
+    layout,
+    accent: design.accent,
+    left: design.left,
+    right: design.right,
+    background: design.background,
+    opacity: String(design.opacity),
+    radius: String(design.radius),
+    scale: String(size.scale),
+    delayMs: String(delayValid ? delayNum * 1000 : 0),
+  }).toString();
+  return value.toString();
+}
+
+const clampInt = (raw: string, fallback: number, min: number, max: number) => {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.max(min, Math.min(max, n)));
+};
+
+function ScaledLiveFrame({
+  title,
+  url,
+  width,
+  height,
+}: {
+  title: string;
+  url: string;
+  width: number;
+  height: number;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(1);
+
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+    const measure = () => {
+      if (node.clientWidth > 0) {
+        setFitScale(Math.min(1, node.clientWidth / width));
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [width]);
+
+  return (
+    <Box
+      ref={containerRef}
+      sx={{
+        border: '1px solid rgba(255,255,255,0.08)',
+        borderRadius: '12px',
+        p: 2,
+        minWidth: 0,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#10151f',
+        backgroundImage:
+          'linear-gradient(45deg,#ffffff08 25%,transparent 25%),linear-gradient(-45deg,#ffffff08 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff08 75%),linear-gradient(-45deg,transparent 75%,#ffffff08 75%)',
+        backgroundSize: '20px 20px',
+        backgroundPosition: '0 0,0 10px,10px -10px,-10px 0',
+      }}
+    >
+      {url ? (
+        <Box
+          sx={{
+            width: width * fitScale,
+            height: height * fitScale,
+            position: 'relative',
+            overflow: 'hidden',
+            borderRadius: '8px',
+            outline: '1px dashed rgba(255,255,255,0.14)',
+          }}
+        >
+          <Box
+            component="iframe"
+            title={title}
+            src={url}
+            sandbox="allow-scripts allow-same-origin"
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width,
+              height,
+              border: 0,
+              display: 'block',
+              background: 'transparent',
+              transform: `scale(${fitScale})`,
+              transformOrigin: 'top left',
+            }}
+          />
+        </Box>
+      ) : (
+        <Typography color="text.secondary">Loading overlay…</Typography>
+      )}
+    </Box>
+  );
+}
+
+function ComponentCard({
+  title,
+  testId,
+  iframeTitle,
+  url,
+  size,
+  minHeight,
+  presets,
+  disabled,
+  copied,
+  onCopy,
+  onOpen,
+  onSizeChange,
+}: {
+  title: string;
+  testId: string;
+  iframeTitle: string;
+  url: string;
+  size: WidgetSize;
+  minHeight: number;
+  presets: Array<{ label: string; width: number; height: number; scale: number }>;
+  disabled: boolean;
+  copied: boolean;
+  onCopy: () => void;
+  onOpen: () => void;
+  onSizeChange: (next: WidgetSize) => void;
+}) {
+  return (
+    <Paper
+      variant="outlined"
+      data-live-component={testId}
+      sx={{
+        p: 2.25,
+        borderRadius: '14px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1.75,
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        spacing={1.5}
+        flexWrap="wrap"
+        useFlexGap
+      >
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            {title}
+          </Typography>
+          <Chip
+            size="small"
+            label={`${size.width} × ${size.height}`}
+            sx={{
+              fontFamily: 'ui-monospace, monospace',
+              fontSize: 12,
+              bgcolor: 'rgba(255,255,255,0.06)',
+              color: 'text.secondary',
+              border: '1px solid rgba(255,255,255,0.08)',
+            }}
+          />
+        </Stack>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={
+              copied ? (
+                <Check fontSize="small" />
+              ) : (
+                <ContentCopy fontSize="small" />
+              )
+            }
+            disabled={disabled}
+            onClick={onCopy}
+          >
+            {copied ? 'Copied' : 'Copy OBS link'}
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<OpenInNew fontSize="small" />}
+            disabled={disabled}
+            onClick={onOpen}
+          >
+            Open
+          </Button>
+        </Stack>
+      </Stack>
+
+      <Stack
+        direction="row"
+        spacing={1.25}
+        alignItems="center"
+        flexWrap="wrap"
+        useFlexGap
+      >
+        <TextField
+          label="Width"
+          type="number"
+          size="small"
+          value={size.width}
+          onChange={(e) =>
+            onSizeChange({
+              ...size,
+              width: clampInt(e.target.value, size.width, 240, 1400),
+            })
+          }
+          inputProps={{ min: 240, max: 1400, step: 10 }}
+          sx={{ width: 96 }}
+        />
+        <TextField
+          label="Height"
+          type="number"
+          size="small"
+          value={size.height}
+          onChange={(e) =>
+            onSizeChange({
+              ...size,
+              height: clampInt(e.target.value, size.height, minHeight, 400),
+            })
+          }
+          inputProps={{ min: minHeight, max: 400, step: 5 }}
+          sx={{ width: 96 }}
+        />
+        <TextField
+          select
+          label="Scale"
+          size="small"
+          value={size.scale}
+          onChange={(e) =>
+            onSizeChange({ ...size, scale: Number(e.target.value) })
+          }
+          sx={{ width: 104 }}
+        >
+          {[0.75, 0.9, 1, 1.15, 1.3, 1.5].map((s) => (
+            <MenuItem key={s} value={s}>
+              {Math.round(s * 100)}%
+            </MenuItem>
+          ))}
+        </TextField>
+        <Stack direction="row" spacing={0.75} sx={{ ml: 'auto' }}>
+          {presets.map((p) => {
+            const active =
+              size.width === p.width &&
+              size.height === p.height &&
+              size.scale === p.scale;
+            return (
+              <Button
+                key={p.label}
+                size="small"
+                variant={active ? 'contained' : 'outlined'}
+                color={active ? 'primary' : 'inherit'}
+                onClick={() =>
+                  onSizeChange({
+                    width: p.width,
+                    height: p.height,
+                    scale: p.scale,
+                  })
+                }
+                sx={{
+                  minWidth: 0,
+                  px: 1.25,
+                  borderColor: 'rgba(255,255,255,0.12)',
+                }}
+              >
+                {p.label}
+              </Button>
+            );
+          })}
+        </Stack>
+      </Stack>
+
+      <ScaledLiveFrame
+        title={iframeTitle}
+        url={url}
+        width={size.width}
+        height={size.height}
+      />
+    </Paper>
+  );
+}
+
 export default function CompanionLiveOverlay({
   initialSource,
 }: {
   initialSource?: 'stream' | 'personal';
 }) {
-  const saved = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem('companion-live-design') || '{}');
-    } catch {
-      return {};
-    }
-  }, []);
+  const initial = useMemo(() => loadLiveDesign(), []);
   const [sources, setSources] = useState<any>({});
-  const [source, setSource] = useState(
-    initialSource ?? saved.source ?? 'personal',
+  const [source, setSource] = useState<'personal' | 'stream'>(
+    initialSource ?? initial.source,
   );
-  const [layout, setLayout] = useState(saved.layout ?? 'full');
-  const [accent, setAccent] = useState(saved.accent ?? '#34d399');
-  const [left, setLeft] = useState(saved.left ?? '#79b6ff');
-  const [right, setRight] = useState(saved.right ?? '#ed7181');
-  const [background, setBackground] = useState(saved.background ?? '#0b1118');
-  const [opacity, setOpacity] = useState(saved.opacity ?? 94);
-  const [radius, setRadius] = useState(saved.radius ?? 20);
-  const [delay, setDelay] = useState(saved.delay ?? '0');
+  const [accent, setAccent] = useState(initial.accent);
+  const [left, setLeft] = useState(initial.left);
+  const [right, setRight] = useState(initial.right);
+  const [background, setBackground] = useState(initial.background);
+  const [opacity, setOpacity] = useState(initial.opacity);
+  const [radius, setRadius] = useState(initial.radius);
+  const [delay, setDelay] = useState(initial.delay);
+  const [winRate, setWinRate] = useState<WidgetSize>(initial.winRate);
+  const [advantage, setAdvantage] = useState<WidgetSize>(initial.advantage);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<'' | 'win-chance' | 'advantage'>(
+    '',
+  );
 
   useEffect(() => {
     if (initialSource) setSource(initialSource);
@@ -63,39 +412,57 @@ export default function CompanionLiveOverlay({
     Number(delay) >= 0 &&
     Number(delay) <= 30;
 
-  let url = '';
-  if (sources[source]) {
-    const value = new URL(sources[source]);
-    value.search = new URLSearchParams({
-      layout,
+  const design: LiveDesignState = useMemo(
+    () => ({
+      source,
       accent,
       left,
       right,
       background,
-      opacity: String(opacity),
-      radius: String(radius),
-      delayMs: String(delayValid ? Number(delay) * 1000 : 0),
-    }).toString();
-    url = value.toString();
-  }
+      opacity,
+      radius,
+      delay,
+      winRate,
+      advantage,
+    }),
+    [
+      source,
+      accent,
+      left,
+      right,
+      background,
+      opacity,
+      radius,
+      delay,
+      winRate,
+      advantage,
+    ],
+  );
 
-  useEffect(() => setCopied(false), [url]);
+  const winRateUrl = buildLiveOverlayUrl(sources[source], 'win-chance', design);
+  const advantageUrl = buildLiveOverlayUrl(
+    sources[source],
+    'advantage',
+    design,
+  );
+
+  useEffect(() => setCopiedKey(''), [winRateUrl, advantageUrl]);
   useEffect(() => {
-    localStorage.setItem(
-      'companion-live-design',
-      JSON.stringify({
-        source,
-        layout,
-        accent,
-        left,
-        right,
-        background,
-        opacity,
-        radius,
-        delay,
-      }),
-    );
-  }, [source, layout, accent, left, right, background, opacity, radius, delay]);
+    localStorage.setItem(LIVE_DESIGN_STORAGE_KEY, JSON.stringify(design));
+  }, [design]);
+
+  const copyLink = (key: 'win-chance' | 'advantage', url: string) => {
+    void window.electron
+      .copyToClipboard(url)
+      .then(() => setCopiedKey(key))
+      .catch(() => setError('Could not copy the overlay link.'));
+  };
+
+  const openLink = (url: string) => {
+    void window.electron
+      .luckyOverlayOpen(url)
+      .catch((e) => setError(e.message));
+  };
 
   return (
     <Box
@@ -103,12 +470,12 @@ export default function CompanionLiveOverlay({
         flex: 1,
         minHeight: 0,
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: '290px minmax(0, 1fr)' },
+        gridTemplateColumns: { xs: '1fr', md: '280px minmax(0, 1fr)' },
         gap: 2.5,
         overflow: 'hidden',
       }}
     >
-      {/* Controls rail */}
+      {/* Shared Style Controls */}
       <Paper
         variant="outlined"
         sx={{
@@ -123,28 +490,14 @@ export default function CompanionLiveOverlay({
             select
             label="Source"
             value={source}
-            onChange={(e) => setSource(e.target.value)}
+            onChange={(e) =>
+              setSource(e.target.value as 'personal' | 'stream')
+            }
           >
             <MenuItem value="personal">Live play</MenuItem>
             <MenuItem value="stream">Tournament stream setup</MenuItem>
           </TextField>
-          <TextField
-            select
-            label="Layout"
-            value={layout}
-            onChange={(e) => setLayout(e.target.value)}
-          >
-            {[
-              ['full', 'Win chance and advantage'],
-              ['win-chance', 'Win chance'],
-              ['advantage', 'Advantage meter'],
-              ['compact', 'Compact'],
-            ].map(([id, name]) => (
-              <MenuItem key={id} value={id}>
-                {name}
-              </MenuItem>
-            ))}
-          </TextField>
+
           <Stack direction="row" spacing={1}>
             {[
               ['Emerald', '#34d399', '#0b1118'],
@@ -165,6 +518,7 @@ export default function CompanionLiveOverlay({
               </Button>
             ))}
           </Stack>
+
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
             {[
               ['Accent', accent, setAccent],
@@ -184,6 +538,7 @@ export default function CompanionLiveOverlay({
               />
             ))}
           </Box>
+
           <Stack direction="row" spacing={1.5}>
             <TextField
               select
@@ -192,11 +547,12 @@ export default function CompanionLiveOverlay({
               value={opacity}
               onChange={(e) => setOpacity(Number(e.target.value))}
             >
-              {[0, 50, 75, 94, 100].map((n) => (
-                <MenuItem key={n} value={n}>
-                  {n}%
-                </MenuItem>
-              ))}
+              <MenuItem value={0}>0%</MenuItem>
+              <MenuItem value={25}>25%</MenuItem>
+              <MenuItem value={50}>50%</MenuItem>
+              <MenuItem value={75}>75%</MenuItem>
+              <MenuItem value={94}>94%</MenuItem>
+              <MenuItem value={100}>100%</MenuItem>
             </TextField>
             <TextField
               select
@@ -207,9 +563,11 @@ export default function CompanionLiveOverlay({
             >
               <MenuItem value={0}>Square</MenuItem>
               <MenuItem value={12}>Soft</MenuItem>
-              <MenuItem value={20}>Rounded</MenuItem>
+              <MenuItem value={16}>Rounded</MenuItem>
+              <MenuItem value={24}>Pill</MenuItem>
             </TextField>
           </Stack>
+
           <TextField
             label="Video delay (seconds)"
             value={delay}
@@ -224,97 +582,52 @@ export default function CompanionLiveOverlay({
         </Stack>
       </Paper>
 
-      {/* Live Preview Stage */}
-      <Stack spacing={2} sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto' }}>
+      {/* Two Independent OBS Components */}
+      <Stack
+        spacing={2}
+        sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto', pr: 0.5 }}
+      >
         {(error || sources.error) && (
           <Alert severity="error">{error || sources.error}</Alert>
         )}
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.5,
-            borderRadius: '14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
-          }}
-        >
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-          >
-            <Typography variant="subtitle2" color="text.secondary">
-              OBS Browser Source · 850 × 250
-            </Typography>
-            <Stack direction="row" spacing={1}>
-              <Button
-                variant="contained"
-                size="small"
-                startIcon={
-                  copied ? (
-                    <Check fontSize="small" />
-                  ) : (
-                    <ContentCopy fontSize="small" />
-                  )
-                }
-                disabled={!url || !delayValid}
-                onClick={() =>
-                  void window.electron
-                    .copyToClipboard(url)
-                    .then(() => setCopied(true))
-                    .catch(() => setError('Could not copy the overlay link.'))
-                }
-              >
-                {copied ? 'Copied' : 'Copy OBS link'}
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<OpenInNew fontSize="small" />}
-                disabled={!url || !delayValid}
-                onClick={() =>
-                  void window.electron
-                    .luckyOverlayOpen(url)
-                    .catch((e) => setError(e.message))
-                }
-              >
-                Open overlay
-              </Button>
-            </Stack>
-          </Stack>
-          <Box
-            sx={{
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '12px',
-              p: 2,
-              minWidth: 0,
-              backgroundColor: '#10151f',
-              backgroundImage:
-                'linear-gradient(45deg,#ffffff06 25%,transparent 25%),linear-gradient(-45deg,#ffffff06 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff06 75%),linear-gradient(-45deg,transparent 75%,#ffffff06 75%)',
-              backgroundSize: '24px 24px',
-              backgroundPosition: '0 0,0 12px,12px -12px,-12px 0',
-            }}
-          >
-            {url ? (
-              <Box
-                component="iframe"
-                title="Live overlay preview"
-                src={url}
-                sandbox="allow-scripts allow-same-origin"
-                sx={{
-                  width: '100%',
-                  height: 290,
-                  border: 0,
-                  display: 'block',
-                  background: 'transparent',
-                }}
-              />
-            ) : (
-              <Typography color="text.secondary">Loading overlay…</Typography>
-            )}
-          </Box>
-        </Paper>
+
+        <ComponentCard
+          title="Win rate"
+          testId="win-rate"
+          iframeTitle="Win rate overlay preview"
+          url={winRateUrl}
+          size={winRate}
+          minHeight={90}
+          presets={[
+            { label: 'S', width: 380, height: 115, scale: 0.75 },
+            { label: 'M', width: 560, height: 150, scale: 1 },
+            { label: 'L', width: 760, height: 190, scale: 1.3 },
+          ]}
+          disabled={!winRateUrl || !delayValid}
+          copied={copiedKey === 'win-chance'}
+          onCopy={() => copyLink('win-chance', winRateUrl)}
+          onOpen={() => openLink(winRateUrl)}
+          onSizeChange={setWinRate}
+        />
+
+        <ComponentCard
+          title="Advantage"
+          testId="advantage"
+          iframeTitle="Advantage overlay preview"
+          url={advantageUrl}
+          size={advantage}
+          minHeight={75}
+          presets={[
+            { label: 'S', width: 380, height: 90, scale: 0.75 },
+            { label: 'M', width: 560, height: 110, scale: 1 },
+            { label: 'L', width: 760, height: 140, scale: 1.3 },
+          ]}
+          disabled={!advantageUrl || !delayValid}
+          copied={copiedKey === 'advantage'}
+          onCopy={() => copyLink('advantage', advantageUrl)}
+          onOpen={() => openLink(advantageUrl)}
+          onSizeChange={setAdvantage}
+        />
       </Stack>
     </Box>
   );

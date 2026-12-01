@@ -12,43 +12,87 @@
       --accent: #34d399;
       --left: #79b6ff;
       --right: #ed7181;
-      --surface: rgba(11, 17, 24, 0.94);
-      --radius: 20px;
+      --surface: rgba(11, 17, 24, 0);
+      --border-color: transparent;
+      --shadow: none;
+      --radius: 16px;
+      --scale: 1;
+      --text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.95);
     }
+    html,
     body {
+      width: 100%;
+      height: 100%;
       margin: 0;
+      padding: 0;
+      overflow: hidden;
       background: transparent;
       color: #f4f5f5;
-      font-family: Inter, Arial, sans-serif;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(6px * var(--scale));
     }
     .card {
-      margin: 12px;
-      padding: 20px 24px;
-      max-width: 760px;
-      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      width: 100%;
+      padding: calc(12px * var(--scale)) calc(16px * var(--scale));
+      border: 1px solid var(--border-color);
       border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: calc(8px * var(--scale));
+    }
+    body[data-transparent="false"] .card {
       background:
         linear-gradient(
           115deg,
           color-mix(in srgb, var(--accent) 10%, transparent),
-          transparent 46%
+          transparent 48%
         ),
         var(--surface);
-      box-shadow: 0 4px 18px #0003;
+      --border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      font-size: 14px;
+      gap: calc(12px * var(--scale));
+      font-size: calc(12px * var(--scale));
+      line-height: 1.2;
       color: var(--accent);
+      text-shadow: var(--text-shadow);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: calc(6px * var(--scale));
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: calc(18px * var(--scale));
+      height: calc(18px * var(--scale));
+      object-fit: contain;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
+    }
+    .metric-title {
+      font-weight: 600;
+      opacity: 0.95;
     }
     .players {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 24px;
-      margin: 16px 0 12px;
+      gap: calc(16px * var(--scale));
+      align-items: end;
     }
     .player {
       min-width: 0;
@@ -57,23 +101,32 @@
       text-align: right;
     }
     .name {
-      font-size: 20px;
+      font-size: calc(16px * var(--scale));
       font-weight: 700;
+      line-height: 1.25;
+      padding: calc(3px * var(--scale)) calc(4px * var(--scale));
+      margin: calc(-3px * var(--scale)) calc(-4px * var(--scale));
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
+      text-shadow: var(--text-shadow);
     }
     .value {
       font-variant-numeric: tabular-nums;
-      font-size: 38px;
+      font-size: calc(30px * var(--scale));
       font-weight: 800;
-      margin-top: 8px;
+      line-height: 1.08;
+      margin-top: calc(3px * var(--scale));
+      text-shadow: var(--text-shadow);
     }
     .track {
-      height: 12px;
+      height: calc(10px * var(--scale));
       background: var(--right);
-      border-radius: 8px;
+      border-radius: 999px;
       overflow: hidden;
+      box-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
     }
     .fill {
       height: 100%;
@@ -81,50 +134,88 @@
       background: var(--left);
       transition: width 0.2s linear;
     }
+    /* Advantage tug-of-war slider (no decimal values) */
+    #advantage {
+      width: 100%;
+      padding: calc(4px * var(--scale)) 0;
+    }
     .adv-track {
       position: relative;
-      height: 10px;
-      background: #25352e;
-      border-radius: 6px;
-      margin-top: 8px;
-      overflow: hidden;
+      height: calc(12px * var(--scale));
+      background: rgba(11, 17, 24, 0.72);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      overflow: visible;
     }
-    .adv-track:after {
-      content: "";
+    .adv-tick {
       position: absolute;
-      left: 50%;
-      height: 100%;
+      top: 50%;
+      transform: translate(-50%, -50%);
       width: 1px;
-      background: #fff;
+      height: 55%;
+      background: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+    .adv-tick.center {
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.65);
+      z-index: 2;
+    }
+    .adv-tick.q1 {
+      left: 25%;
+    }
+    .adv-tick.q3 {
+      left: 75%;
     }
     .adv-fill {
       position: absolute;
-      height: 100%;
-      transition:
-        width 0.2s,
-        left 0.2s;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0%;
+      border-radius: 999px;
       background: var(--left);
+      transition:
+        width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s ease;
+      z-index: 1;
+    }
+    .adv-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: calc(20px * var(--scale));
+      height: calc(20px * var(--scale));
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border: calc(3px * var(--scale)) solid var(--accent);
+      box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.75),
+        0 0 10px color-mix(in srgb, var(--thumb-color, var(--accent)) 60%, transparent);
+      transition:
+        left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+      z-index: 3;
     }
     .status {
-      font-size: 14px;
-      color: #b9c5bf;
-      margin-top: 12px;
-      min-height: 17px;
+      font-size: calc(12px * var(--scale));
+      line-height: 1.2;
+      color: #c8d2cc;
+      text-shadow: var(--text-shadow);
+    }
+    .feedback[hidden] {
+      display: none;
     }
     .stale .value,
-    .stale .track {
-      opacity: 0.35;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      letter-spacing: -0.03em;
-    }
-    .brand img {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
+    .stale .track,
+    .stale #advantage {
+      opacity: 0.4;
     }
     body[data-layout="win-chance"] #advantage {
       display: none;
@@ -134,50 +225,25 @@
       display: none;
     }
     body[data-layout="compact"] .card {
-      padding: 12px 20px;
-    }
-    body[data-layout="compact"] .players {
-      margin: 10px 0 8px;
+      padding: calc(8px * var(--scale)) calc(12px * var(--scale));
+      gap: calc(6px * var(--scale));
     }
     body[data-layout="compact"] .value {
-      font-size: 26px;
-      margin-top: 2px;
-    }
-    .stale #advantage {
-      opacity: 0.35;
+      font-size: calc(24px * var(--scale));
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
-      .adv-fill {
+      .adv-fill,
+      .adv-thumb {
         transition: none;
       }
     }
-    @media (max-height: 300px) {
-      .card {
-        padding: 12px 20px;
-        margin: 8px;
-      }
-      .players {
-        margin: 12px 0 8px;
-      }
-      .value {
-        font-size: 30px;
-        margin-top: 4px;
-      }
-      .status {
-        margin-top: 8px;
-      }
-    }
-    @media (max-width: 400px) {
-      .card {
-        padding: 16px;
-        margin: 8px;
-      }
+    @media (max-width: 380px) {
       .name {
-        font-size: 17px;
+        font-size: calc(14px * var(--scale));
       }
       .value {
-        font-size: 30px;
+        font-size: calc(24px * var(--scale));
       }
     }
   </style>
@@ -186,7 +252,7 @@
       <strong class="brand"
         ><img src="https://luckystats.gg/brand/l7-mark-256.png" alt="" />Lucky
         Stats</strong
-      ><span class="metric-title">Win chance · Experimental</span>
+      ><span class="metric-title">Win rate</span>
     </header>
     <div class="players">
       <div class="player">
@@ -199,16 +265,20 @@
       </div>
     </div>
     <div class="track"><div class="fill"></div></div>
-    <div id="advantage" class="status" hidden>
-      <span class="adv-label"></span>
+    <div id="advantage">
       <div
         class="adv-track"
         role="meter"
-        aria-label="Advantage meter"
+        aria-label="Advantage slider"
         aria-valuemin="-1"
         aria-valuemax="1"
+        aria-valuenow="0"
       >
+        <span class="adv-tick q1"></span>
+        <span class="adv-tick center"></span>
+        <span class="adv-tick q3"></span>
         <div class="adv-fill"></div>
+        <div class="adv-thumb"></div>
       </div>
     </div>
     <div class="status feedback" role="status">Connecting…</div>
@@ -227,23 +297,28 @@
       settings.has(key) && Number.isFinite(Number(settings.get(key)))
         ? Math.max(min, Math.min(max, Number(settings.get(key))))
         : fallback;
+    const opacity = numeric("opacity", 0, 0, 100);
+    document.body.dataset.transparent = opacity === 0 ? "true" : "false";
     root.style.setProperty(
       "--surface",
-      color("background", "#0b1118") +
-        Math.round(numeric("opacity", 94, 0, 100) * 2.55)
-          .toString(16)
-          .padStart(2, "0"),
+      opacity === 0
+        ? "transparent"
+        : color("background", "#0b1118") +
+            Math.round(opacity * 2.55)
+              .toString(16)
+              .padStart(2, "0"),
     );
-    root.style.setProperty("--radius", numeric("radius", 20, 0, 32) + "px");
+    root.style.setProperty("--radius", numeric("radius", 16, 0, 32) + "px");
+    root.style.setProperty("--scale", String(numeric("scale", 1, 0.5, 2.5)));
     const layout = ["full", "win-chance", "advantage", "compact"].includes(
       settings.get("layout"),
     )
       ? settings.get("layout")
-      : "full";
+      : "win-chance";
     document.body.dataset.layout = layout;
-    if (layout === "advantage")
-      document.querySelector(".metric-title").textContent =
-        "Advantage · Experimental";
+    if (layout === "advantage") {
+      document.querySelector(".metric-title").textContent = "Advantage";
+    }
     const parts = location.hash.slice(1).split("/"),
       id = parts[0],
       token = parts[1];
@@ -260,30 +335,49 @@
       pending = [],
       sourceGame = null;
     const status = document.querySelector(".feedback"),
-      card = document.querySelector(".card");
+      card = document.querySelector(".card"),
+      meter = document.querySelector("#advantage"),
+      advFill = meter.querySelector(".adv-fill"),
+      advThumb = meter.querySelector(".adv-thumb"),
+      advTrack = meter.querySelector("[role=meter]");
+
+    function renderAdvantage(ready, value) {
+      if (layout !== "advantage") {
+        meter.hidden = !ready;
+      } else {
+        meter.hidden = false;
+      }
+      const advantage = ready ? Math.max(-1, Math.min(1, value)) : 0;
+      const pct = Math.abs(advantage) * 50;
+      const pos = 50 - advantage * 50;
+      const sideColor =
+        !ready || Math.abs(advantage) < 0.01
+          ? "var(--accent)"
+          : advantage > 0
+            ? "var(--left)"
+            : "var(--right)";
+      advFill.style.width = pct + "%";
+      advFill.style.left = (advantage >= 0 ? pos : 50) + "%";
+      advFill.style.background = sideColor;
+      advThumb.style.left = pos + "%";
+      advThumb.style.borderColor = sideColor;
+      advThumb.style.setProperty("--thumb-color", sideColor);
+      advTrack.setAttribute("aria-valuenow", String(advantage));
+    }
+
+    renderAdvantage(false, 0);
+
     function apply(data, receivedAt) {
-      const meter = document.querySelector("#advantage");
-      meter.hidden = !(
+      const advReady =
         data.advantageStatus === "ready" &&
         Number.isFinite(data.advantage) &&
-        Math.abs(data.frame - data.advantageFrame) <= 180
-      );
-      meter.querySelector(".adv-label").textContent =
-        "Advantage " +
-        (data.advantage >= 0 ? "+" : "") +
-        (data.advantage ?? 0).toFixed(2) +
-        " stocks";
-      const advantage = Math.max(-1, Math.min(1, data.advantage ?? 0));
-      const fill = meter.querySelector(".adv-fill");
-      fill.style.width = Math.abs(advantage) * 50 + "%";
-      fill.style.left = (advantage >= 0 ? 50 - advantage * 50 : 50) + "%";
-      fill.style.background = advantage >= 0 ? "var(--left)" : "var(--right)";
-      meter
-        .querySelector("[role=meter]")
-        .setAttribute("aria-valuenow", String(advantage));
+        Math.abs(data.frame - data.advantageFrame) <= 180;
+      renderAdvantage(advReady, data.advantage ?? 0);
       latest = receivedAt;
       ended = data.status === "ended";
-      card.classList.toggle("stale", !["live", "ended"].includes(data.status));
+      const active = ["live", "ended"].includes(data.status);
+      const advantageWaiting = layout === "advantage" && data.status === "live" && !advReady;
+      card.classList.toggle("stale", !active || advantageWaiting);
       if (data.context) {
         document.querySelector("#a").textContent = data.context.players[0].name;
         document.querySelector("#a").title = data.context.players[0].name;
@@ -298,18 +392,21 @@
         document.querySelector(".fill").style.width =
           100 * data.probabilityA + "%";
       }
-      status.textContent =
-        {
-          live: "Game " + data.gameNumber,
-          ended: data.requiresReview
-            ? "Game ended · Review game selection"
-            : "Game ended",
-          waiting: "Waiting for game data",
-          review: "Review game selection",
-          unavailable: "Analytics unavailable",
-        }[data.status] || "Waiting for game data";
-      if (data.context?.ratingSource === "neutral_defaults")
-        status.textContent += " · Neutral starting ratings";
+      if (data.status === "live") {
+        status.hidden = true;
+        status.textContent = "";
+      } else {
+        status.hidden = false;
+        status.textContent =
+          {
+            ended: data.requiresReview
+              ? "Game ended · Review game selection"
+              : "Game ended",
+            waiting: "Waiting for game data",
+            review: "Review game selection",
+            unavailable: "Analytics unavailable",
+          }[data.status] || "Waiting for game data";
+      }
     }
     setInterval(() => {
       const now = Date.now();
@@ -319,6 +416,7 @@
       }
       if (!ended && latest && now - latest > 5000 + delay) {
         card.classList.add("stale");
+        status.hidden = false;
         status.textContent = "Waiting for game data";
       }
     }, 100);
@@ -333,6 +431,7 @@
             signal: AbortSignal.timeout(10000),
           });
           if (r.status === 401) {
+            status.hidden = false;
             status.textContent = "Reconnect the live session";
             return;
           }
@@ -358,12 +457,16 @@
             if (pending.length > 600) pending.shift();
           }
         } catch {
+          status.hidden = false;
           status.textContent = "Reconnecting…";
         }
         await new Promise((r) => setTimeout(r, 500));
       }
     }
     if (id && token) connect();
-    else status.textContent = "Open the overlay link from your live session";
+    else {
+      status.hidden = false;
+      status.textContent = "Open the overlay link from your live session";
+    }
   </script>
 </html>

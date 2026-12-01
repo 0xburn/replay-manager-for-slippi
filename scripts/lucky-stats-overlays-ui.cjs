@@ -174,35 +174,82 @@ const fs = require('node:fs/promises'),
     const workspace = page.locator('[data-companion-overlays]');
     await workspace.waitFor();
 
-    // Live analytics tab (default sub-tab)
-    await workspace
+    // Live analytics tab (default sub-tab) - two independent transparent components
+    const winRateCard = workspace.locator('[data-live-component="win-rate"]');
+    const advantageCard = workspace.locator('[data-live-component="advantage"]');
+    await winRateCard
       .getByRole('button', { name: 'Copy OBS link', exact: true })
       .click();
-    const liveLink = await app.evaluate(({ clipboard }) =>
-      clipboard.readText(),
+    const winRateLink = new URL(
+      await app.evaluate(({ clipboard }) => clipboard.readText()),
     );
-    assert.equal(new URL(liveLink).hostname, '127.0.0.1');
-    await page
-      .frameLocator('iframe[title="Live overlay preview"]')
+    assert.equal(winRateLink.hostname, '127.0.0.1');
+    assert.equal(winRateLink.searchParams.get('layout'), 'win-chance');
+    assert.equal(winRateLink.searchParams.get('opacity'), '0');
+
+    await advantageCard
+      .getByRole('button', { name: 'Copy OBS link', exact: true })
+      .click();
+    const advantageLink = new URL(
+      await app.evaluate(({ clipboard }) => clipboard.readText()),
+    );
+    assert.equal(advantageLink.hostname, '127.0.0.1');
+    assert.equal(advantageLink.searchParams.get('layout'), 'advantage');
+    assert.equal(advantageLink.searchParams.get('opacity'), '0');
+
+    const winRateFrame = page.frameLocator(
+      'iframe[title="Win rate overlay preview"]',
+    );
+    const advantageFrame = page.frameLocator(
+      'iframe[title="Advantage overlay preview"]',
+    );
+    await winRateFrame
       .getByText('Waiting for game data', { exact: true })
       .waitFor();
-    await workspace.getByLabel('Layout', { exact: true }).click();
-    await page
-      .getByRole('option', { name: 'Advantage meter', exact: true })
+    await winRateFrame.locator('body[data-transparent="true"]').waitFor();
+    await advantageFrame.locator('body[data-layout="advantage"]').waitFor();
+    await advantageFrame.locator('.adv-thumb').waitFor();
+    assert.equal(
+      await winRateFrame.getByText('Experimental', { exact: false }).count(),
+      0,
+    );
+    assert.equal(
+      await advantageFrame.getByText('Experimental', { exact: false }).count(),
+      0,
+    );
+    assert.equal(
+      await advantageFrame.getByText('stocks', { exact: false }).count(),
+      0,
+    );
+
+    // Independent sizing on Advantage component
+    await advantageCard.getByRole('button', { name: 'S', exact: true }).click();
+    await advantageCard
+      .getByRole('button', { name: 'Copy OBS link', exact: true })
       .click();
-    await page
-      .frameLocator('iframe[title="Live overlay preview"]')
-      .locator('body[data-layout="advantage"]')
-      .waitFor();
+    assert.equal(
+      new URL(
+        await app.evaluate(({ clipboard }) => clipboard.readText()),
+      ).searchParams.get('scale'),
+      '0.75',
+    );
+    await advantageCard.getByRole('button', { name: 'M', exact: true }).click();
+
     await workspace.getByLabel('Video delay (seconds)', { exact: true }).fill('');
     assert.equal(
-      await workspace
+      await winRateCard
+        .getByRole('button', { name: 'Copy OBS link', exact: true })
+        .isEnabled(),
+      false,
+    );
+    assert.equal(
+      await advantageCard
         .getByRole('button', { name: 'Copy OBS link', exact: true })
         .isEnabled(),
       false,
     );
     await workspace.getByLabel('Video delay (seconds)', { exact: true }).fill('2');
-    await workspace
+    await winRateCard
       .getByRole('button', { name: 'Copy OBS link', exact: true })
       .click();
     assert.equal(
